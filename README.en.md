@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.png" width="104" alt="Course Report Writer"></p>
+<p align="center"><img src="assets/logo.png" width="80" alt="Course Report Writer"></p>
 
 <h1 align="center">Course Report Writer</h1>
 
@@ -37,7 +37,9 @@ All three built-in formats support [numbered code listings](references/code-bloc
 
 The agent draws useful diagrams and data plots proactively, places them near the first discussion and explains them. Disabling image generation still allows reproducible drawings. Text-only requests take priority. See the [time interval example](docs/sample-report.pdf). See [worked academic prompts in Chinese](references/academic-figure-examples.md). For AI-generated figures requested as vectors, generate first and [rebuild each figure](references/ppt-figure-reconstruction.md) as editable PPTX plus vector PDF by default. Compare the original, reconstruction and final insertion. Direct raster insertion skips reconstruction.
 
-[![Room booking intervals](docs/previews/intervals.png)](examples/sample-report/assets/intervals.pdf)
+<p align="center">
+  <a href="docs/previews/intervals.png"><img src="docs/previews/intervals.png" width="512" alt="Room booking intervals"></a>
+</p>
 
 [Editable PPTX](examples/sample-report/assets/intervals.pptx) · [Figure PDF](examples/sample-report/assets/intervals.pdf) · [Sample DOCX](docs/sample-report.docx). This example reconstructs a diagram based on the test program’s inputs and outputs.
 
@@ -45,22 +47,26 @@ The agent draws useful diagrams and data plots proactively, places them near the
 
 ## Previews
 
-These renders use a long Chinese title and three fictitious students. Click an image to enlarge it.
+Each cover uses the same long title and three sample names. Select a cover or table to open the full-size image.
+
+<div align="center">
 
 | LaTeX | Typst | DOCX |
 |:---:|:---:|:---:|
-| [![LaTeX cover](docs/previews/latex-cover.png)](docs/previews/latex-cover.png) | [![Typst cover](docs/previews/typst-cover.png)](docs/previews/typst-cover.png) | [![DOCX cover](docs/previews/docx-cover.png)](docs/previews/docx-cover.png) |
-| [![LaTeX table](docs/previews/latex-table.png)](docs/previews/latex-table.png) | [![Typst table](docs/previews/typst-table.png)](docs/previews/typst-table.png) | [![DOCX table](docs/previews/docx-table.png)](docs/previews/docx-table.png) |
+| [<img src="docs/previews/latex-cover.png" width="168" alt="LaTeX cover">](docs/previews/latex-cover.png) | [<img src="docs/previews/typst-cover.png" width="168" alt="Typst cover">](docs/previews/typst-cover.png) | [<img src="docs/previews/docx-cover.png" width="168" alt="DOCX cover">](docs/previews/docx-cover.png) |
+| [Table](docs/previews/latex-table.png) | [Table](docs/previews/typst-table.png) | [Table](docs/previews/docx-table.png) |
+
+</div>
 
 The course name uses 26 pt, the report type 18 pt and the title 16 pt. Subtitles beginning with a Chinese double dash start on a new line. The cover and contents have no visible body page numbers. Body numbering starts at 1.
 
 Black three-line tables have 1.5 pt outer rules and a 0.75 pt header rule, following the [Guangxi Medical University thesis guidelines](https://yjs.gxmu.edu.cn/tzxw/tzgg/P020220527598139251134.pdf#page=12). Put captions above tables and below figures. Black full grids are available when required. Mandatory institutional specifications take priority.
 
-| Format | Best fit | Requirements and delivery |
-|---|---|---|
-| [DOCX](references/chinese-docx-style.md) | Collaboration and school Word templates | Python and python-docx. Verify the editable document in the target office application. |
-| [LaTeX](skill-assets/latex/main.tex) | Equations, citations and long documents | XeLaTeX, latexmk, BibTeX and CJK packages. Deliver the source project and PDF. |
-| [Typst](skill-assets/typst/main.typ) | Quick previews and concise markup | Typst CLI and matching fonts. Deliver the source project and PDF. |
+| Format | Use cases and requirements |
+|---|---|
+| [DOCX](references/chinese-docx-style.md) | For collaboration and school templates. Generate an editable file with Python and python-docx, then check the layout in Word or WPS. |
+| [LaTeX](skill-assets/latex/main.tex) | For equations, citations and long documents. Use XeLaTeX, latexmk, BibTeX and CJK packages. Deliver the PDF and source files. |
+| [Typst](skill-assets/typst/main.typ) | For fast previews and concise markup. Use the Typst CLI and matching fonts. Deliver the PDF and source files. |
 
 The agent copies supplied templates before editing. Adapting a Word template to another format may require layout changes. See [template fidelity](references/template-fidelity.md) and [native templates](references/native-templates.md).
 
@@ -105,9 +111,13 @@ The previews above reflect the current templates.
 
 ## Star History
 
-[![Workflow status](https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml/badge.svg)](https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml)
-[![GitHub Stars](https://img.shields.io/github/stars/xyzxyq/docx-course-report-writer?style=flat)](https://github.com/xyzxyq/docx-course-report-writer/stargazers)
+<p align="center">
+  <a href="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml"><img src="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml/badge.svg" alt="Workflow status"></a>
+  <a href="https://github.com/xyzxyq/docx-course-report-writer/stargazers"><img src="https://img.shields.io/github/stars/xyzxyq/docx-course-report-writer?style=flat" alt="GitHub Stars"></a>
+</p>
 
-[![Star History](docs/star-history.svg)](https://www.star-history.com/#xyzxyq/docx-course-report-writer&Date)
+<p align="center">
+  <a href="https://www.star-history.com/#xyzxyq/docx-course-report-writer&amp;Date"><img src="docs/star-history.svg" width="480" alt="Star History"></a>
+</p>
 
 The [workflow](.github/workflows/star-history.yml) is scheduled daily at 00:17 UTC and supports manual runs. The official chart can lag due to scheduling or upstream caching. The [GitHub snapshot](docs/star-history.json) groups current stargazers by star date, so removed stars affect past totals. The snapshot timestamp changes only when the data changes. Invalid charts and incomplete snapshots prevent a commit. For a stale local chart, compare the Actions status and branch revision.

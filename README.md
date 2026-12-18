@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.png" width="104" alt="Course Report Writer"></p>
+<p align="center"><img src="assets/logo.png" width="80" alt="Course Report Writer"></p>
 
 <h1 align="center">Course Report Writer</h1>
 
@@ -45,12 +45,16 @@ git clone https://github.com/xyzxyq/docx-course-report-writer.git ~/.codex/skill
 
 ## 三种格式的实际输出
 
-下图取自同一组长题目、三人署名的排版测试。点击图片可放大。姓名和学号为示例数据，正文为测试内容。
+三种封面均采用长题目和三人署名，姓名和学号为示例。点击封面或「三线表」查看原图。
+
+<div align="center">
 
 | LaTeX | Typst | DOCX |
 |:---:|:---:|:---:|
-| [![LaTeX 封面](docs/previews/latex-cover.png)](docs/previews/latex-cover.png) | [![Typst 封面](docs/previews/typst-cover.png)](docs/previews/typst-cover.png) | [![DOCX 封面](docs/previews/docx-cover.png)](docs/previews/docx-cover.png) |
-| [![LaTeX 三线表](docs/previews/latex-table.png)](docs/previews/latex-table.png) | [![Typst 三线表](docs/previews/typst-table.png)](docs/previews/typst-table.png) | [![DOCX 三线表](docs/previews/docx-table.png)](docs/previews/docx-table.png) |
+| [<img src="docs/previews/latex-cover.png" width="168" alt="LaTeX 封面">](docs/previews/latex-cover.png) | [<img src="docs/previews/typst-cover.png" width="168" alt="Typst 封面">](docs/previews/typst-cover.png) | [<img src="docs/previews/docx-cover.png" width="168" alt="DOCX 封面">](docs/previews/docx-cover.png) |
+| [三线表](docs/previews/latex-table.png) | [三线表](docs/previews/typst-table.png) | [三线表](docs/previews/docx-table.png) |
+
+</div>
 
 内置封面将**课程名称设为 26 pt**，“课程报告”为 18 pt，具体题目为 16 pt。长题目独立换行，副标题从破折号处另起一行。校徽等比缩放，封面和目录不显示正文页码。
 
@@ -58,11 +62,11 @@ git clone https://github.com/xyzxyq/docx-course-report-writer.git ~/.codex/skill
 
 ### 选择合适的交付格式
 
-| 格式 | 适用场景 | 环境与交付 |
-|---|---|---|
-| [DOCX](references/chinese-docx-style.md) | 需要 Word/WPS 协作或学校 Word 模板 | Python 与 python-docx。交付可编辑文档，目标软件内更新域并核对分页 |
-| [LaTeX](skill-assets/latex/main.tex) | 公式、交叉引用、长篇论文 | XeLaTeX、latexmk、BibTeX、中文 TeX 包。交付 PDF 和源码项目 |
-| [Typst](skill-assets/typst/main.typ) | 轻量语法、快速编译 | Typst CLI、匹配的中英文字体。交付 PDF 和源码项目 |
+| 格式 | 适用场景与交付要求 |
+|---|---|
+| [DOCX](references/chinese-docx-style.md) | 适合 Word/WPS 协作或套用学校模板。用 Python 和 python-docx 生成可编辑文档，在目标软件中更新域并核对分页。 |
+| [LaTeX](skill-assets/latex/main.tex) | 适合公式、交叉引用和长篇论文。需要 XeLaTeX、latexmk、BibTeX 和中文 TeX 包。交付 PDF 和源码。 |
+| [Typst](skill-assets/typst/main.typ) | 适合快速编译和预览。需要 Typst CLI 和匹配的中英文字体。交付 PDF 和源码。 |
 
 Word 模板无法自动无损转换到其他格式。用户提供的文件先复制再编辑。需要适配时，先确认学校要求与允许调整的范围。参见[模板保真](references/template-fidelity.md)和[原生模板配置](references/native-templates.md)。
 
@@ -76,15 +80,23 @@ Word 模板无法自动无损转换到其他格式。用户提供的文件先复
 
 [5 页报告](examples/robot-path-report/report.pdf)的图 1.1 用内置生图解释机器人内部结构，再用 13 组原生对象复现。图 3.1 用 TikZ 按货架和折线路径的坐标直接绘制。可对照[原稿、实际提示词与复建方法](examples/robot-path-report/README.md)、[可编辑 PPTX](examples/robot-path-report/robot.pptx)和[矢量 PDF](examples/robot-path-report/latex/figures/robot.pdf)。
 
-[![机器人结构图的 PPTX 导出](docs/previews/robot.png)](examples/robot-path-report/robot.pptx)
+<p align="center">
+  <a href="docs/previews/robot.png"><img src="docs/previews/robot.png" width="384" alt="机器人结构图的 PPTX 导出"></a>
+</p>
 
-三种内置格式都支持[正式代码块](references/code-blocks.md)。题名与语言置顶，按章编号，浅灰底和细线区分正文。源行有行号，自动折行不重复编号。下图取自报告第 4 页，代码直接引自算例实际执行的 Python 文件。
+### 代码块排版
 
-[![LaTeX 代码 2.1](docs/previews/latex-code.png)](examples/robot-path-report/report.pdf)
+三种内置格式都支持[正式代码块](references/code-blocks.md)。题名与语言置顶，按章编号，浅灰底和细线区分正文。源行有行号，自动折行不重复编号。[示例报告第 4 页](examples/robot-path-report/report.pdf)直接引用算例运行时使用的 Python 文件。
 
-### 预约系统对照图
+<p align="center">
+  <a href="docs/previews/latex-code.png"><img src="docs/previews/latex-code.png" width="560" alt="LaTeX 代码 2.1"></a>
+</p>
 
-[![预约时段对比图](docs/previews/intervals.png)](examples/sample-report/assets/intervals.pdf)
+### 会议室预约时段对比
+
+<p align="center">
+  <a href="docs/previews/intervals.png"><img src="docs/previews/intervals.png" width="512" alt="预约时段对比图"></a>
+</p>
 
 [可编辑 PPTX](examples/sample-report/assets/intervals.pptx) · [单图 PDF](examples/sample-report/assets/intervals.pdf) · [示例报告 DOCX](docs/sample-report.docx)。此图基于示例程序的输入和返回值绘制，演示原生对象重建与矢量插入。
 
@@ -135,9 +147,13 @@ python scripts/preview_docx.py output/report.docx output/checked
 
 ## Star History
 
-[![定时任务状态](https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml/badge.svg)](https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml)
-[![GitHub Stars](https://img.shields.io/github/stars/xyzxyq/docx-course-report-writer?style=flat)](https://github.com/xyzxyq/docx-course-report-writer/stargazers)
+<p align="center">
+  <a href="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml"><img src="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml/badge.svg" alt="定时任务状态"></a>
+  <a href="https://github.com/xyzxyq/docx-course-report-writer/stargazers"><img src="https://img.shields.io/github/stars/xyzxyq/docx-course-report-writer?style=flat" alt="GitHub Stars"></a>
+</p>
 
-[![Star History](docs/star-history.svg)](https://www.star-history.com/#xyzxyq/docx-course-report-writer&Date)
+<p align="center">
+  <a href="https://www.star-history.com/#xyzxyq/docx-course-report-writer&amp;Date"><img src="docs/star-history.svg" width="480" alt="Star History"></a>
+</p>
 
 [工作流](.github/workflows/star-history.yml)计划每天北京时间 08:17 运行，也支持手动触发。图来自 Star History，可能存在调度和缓存延迟。[GitHub 数据快照](docs/star-history.json)按当前保留星标的用户的加星日期汇总，取消星标会改变过去的数据，快照时间只在数据变化时刷新。图表校验失败或记录数不符时不提交。若本地仍显示旧图，先对照上方 Actions 状态与本地分支版本。
