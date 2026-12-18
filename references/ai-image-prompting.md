@@ -1,224 +1,63 @@
-# AI Image Prompting For Course Reports
+# 内置生图 · 从报告段落到学术插图
 
-Review terminology below refers to the reviewer selected under `multi-agent-workflow.md`. Follow SKILL.md: one full review and a shared two-round repair budget.
+仅在用户明确启用、确认插入数量和矢量需求后加载。先按[图形选型](figures-and-diagrams.md#先判断画法)筛掉直接绘制更准确的图，再按需看[插图正反例](academic-figure-examples.md)。无需复制整份指南到每次生图请求。
 
-Use this reference whenever text-to-image figures are enabled. The goal is not to make decorative images. The goal is to create dense, purposeful, report-grade visual assets that explain a concrete knowledge structure.
+## 先读文风与证据，再选图
 
-## Root Cause From Failed Runs
+1. 读取已确认的内容风格、图所在段落、前后论证和任务书。用一句话写清读者看完应能解释什么，标出证据支持的关系和不能推出的结论。正文还没写时用已核实的段落提纲。把术语和缩写对齐正文。
+2. 正式学术报告通常用论文中的方法图、机制剖面或消融设计对照图。实验纪实优先表现条件、控制变量与记录位置。个人心得可减少术语，画实际经历过的决策或迭代，不能虚构过程。风格未确认先询问。学校样稿优先，借鉴分组、字级和线型，避免照搬他人的标识、结论或构图细节。
+3. 每张图对应一个有视觉增益的问题。数量按需时不必用满。例如首图解释数据从哪里来，次图放大关键机制。先核对每个模块和连线。并列对照按相同基线对齐，层级用包含关系，时序用方向，反馈需有返回目标。无依据不画因果箭头。不发明组件、曲线、性能数字、实验照片或界面。
+4. 按实际插图宽度约束文字。中文报告优先短中文标签，专业缩写沿用正文。统一全篇的角色配色、术语、字号和箭头语义。先减次要说明再放大关键关系，勿为凑密度加方框。实测图从数据绘制，截图取自真实界面。
 
-Poor AI figures usually come from a theme-driven prompt:
+## 每图只记一次
 
-```text
-Draw an advanced technology image about deep learning.
-```
+Use knowledge-structure-driven planning: information architecture first, visual style second. Choose one core question and a specific knowledge point. Inventory required knowledge modules, named modules, directional relationships, labels, arrows, legend, and layering. Each decorative element must have a semantic function.
 
-That prompt produces a technology poster: glowing networks, chips, servers, data streams, transparent cubes, and dramatic lighting. The result may look complex, but the information is hollow. The reader can only say "this is related to AI"; they cannot explain which mechanism, workflow, model architecture, or system relation the image teaches.
-
-The corrected approach is knowledge-structure-driven:
-
-```text
-Draw a teaching information graphic that explains one core question.
-List the required knowledge modules, arrange them in a real data or gradient flow, and make every visible element correspond to a named concept.
-```
-
-Treat any mostly empty, generic, or stock-looking AI image as a failed artifact, even if it is visually polished.
-
-## Information Architecture Gate
-
-For AI figures in academic reports, use information architecture first, visual style second. Generic tech aesthetic words are insufficient: do not rely on "deep learning, neural network, futuristic, glowing lines, transparent glass, advanced rendering" as the core prompt.
-
-Before any visual style words, specify:
-
-- the one core question the figure answers
-- the specific knowledge point the figure explains
-- the required knowledge modules that must be visible
-- the named modules and likely labels
-- the directional relationships between modules
-- the labels, arrows, legend, and layering plan
-- the semantic function of every decorative element
-- the rejection criteria for empty AI-tech-poster output
-
-A decorative element must have a semantic function. Cables mean data flow, stacked blocks mean layers or repeated modules, chips mean compute, colors mean categories, dotted boxes mean optional/auxiliary paths, and background grids mean coordinate/layer alignment. If an element has no meaning, remove it from the prompt.
-
-Every visible element must map to a named concept. If the element cannot be explained in the caption or nearby prose, it should not appear.
-
-Use top-conference architecture figures as the reference style: clean module boxes, readable labels, arrows with a clear direction, compact legends, grouped layers, and minimal decoration. The target style is a textbook figure, course handout diagram, paper overview figure, mechanism explanation figure, architecture diagram, or system pipeline figure, not a technology poster.
-
-## Anti-Poster Style Rules
-
-Do not use futuristic AI artwork as the style target for report diagrams.
-
-Do not add meaningless glowing lines.
-Do not add random servers.
-Do not add random cubes.
-Do not add random chips unless compute is a named module.
-Do not add floating neural-network nodes unless they represent a specific layer, token relation, attention graph, or model state.
-Do not pile up abstract neural-network decoration.
-Do not fill the background with generic data streams, glass panels, holograms, or blue sci-fi haze.
-Do not let every region look visually busy while no region has a clear teaching role.
-
-Allowed visual density must be semantic density: more labeled stages, clearer grouping, better arrows, useful comparison lanes, or a legend that explains color and line types.
-
-## Mandatory Prompt Card
-
-Before generating each AI figure, write a prompt card in the run record or `image-attributions.md`:
-
-```markdown
-### AI Figure Prompt Card: <figure id>
-- Report section:
-- Figure role: concept-enhancement / explanatory
-- Reader question answered:
-- Knowledge point explained:
-- Why AI is better than self-drawn/TikZ/screenshot/paper crop:
-- One core question:
-- Required knowledge modules:
-- Visual density target: low / medium / high:
-- Focal subject:
-- Named modules:
-- Directional relationships:
-- Label/arrow/legend/layer plan:
-- Semantic decoration rule:
-- Forbidden decoration:
-- Foreground:
-- Midground:
-- Background:
-- Composition: e.g. left-to-right process, two-lane comparison, layered architecture, radial hub
-- Reference style: textbook figure / course handout / paper overview figure / mechanism explanation figure / system pipeline figure
-- Lighting/color/material:
-- Camera/framing/aspect ratio:
-- Visible text plan: expected core labels and useful explanatory text; this is not a strict whitelist
-- One-pass text-to-image plan: how the prompt will make the generated image itself contain the labels/arrows/legend
-- Regeneration trigger: exact text, arrow, legend, or layout errors that force a new generation
-- Positive prompt:
-- Negative prompt / avoid:
-- Rejection criteria:
-```
-
-## Report-Grade Prompt Formula
-
-Use this structure for most course-report AI figures:
+把以下字段写入已有图像记录，可共用全篇风格和路径。附上实际发送的提示词，避免重复抄写。不要把内部记录、私有路径或无关内容发送给生图工具。
 
 ```text
-Use case: academic course report figure.
-Figure role: <concept-enhancement/explanatory>.
-Reader question: <what the reader should understand after seeing it>.
-One core question: <only one mechanism/workflow/comparison>.
-Knowledge point: <CNN feature hierarchy / Transformer self-attention / MoE routing / training loop / deployment dataflow / loss optimization>.
-Required knowledge modules: <complete module inventory>.
-Named modules: <module names that should appear as boxes/panels/layers>.
-Directional relationships: <A -> B -> C, skip connection, feedback loop, branching router, aggregation>.
-Label plan: <expected core labels, optional explanatory text, placement, font style, and legend placement in the generated image>.
-Layer plan: <lanes, stages, grouped blocks, hierarchy, legend categories>.
-Semantic decoration: <each non-structural object and what it means>.
-Composition: <layout, visual hierarchy, focal point, amount of negative space>.
-Information density: <medium/high; specify number of modules/regions/paths>.
-Reference style: teaching information graphic, textbook figure, course handout, paper overview figure, or system pipeline figure.
-Visual elements: <specific components, relationships, materials, icon families tied to meaning>.
-Lighting and color: <clean white background, restrained blue/gray, limited orange/red emphasis for loss/gradient/error>.
-Format: <landscape 16:9 or document-friendly ratio>.
-Avoid: <technology poster, futuristic AI artwork, random servers, random cubes, meaningless glowing lines, abstract neural-network decoration, unlabelled chips, empty gradients, stock-art style>.
-Rejection criteria: <wrong labels, missing modules, unclear arrows, decorative filler, low semantic density>.
+- Section / writing style / reader question:
+- Knowledge point explained: 支撑段落、已知事实、不能推出的内容
+- Named modules: 图内用词、组成部分、必须可辨认的细节
+- Directional relationships: 起点 → 操作 → 终点，无方向时注明分组或对照
+- Label/arrow/legend/layer plan: Visible text plan、线型、分组及灰度阅读
+- Semantic decoration rule: 每种图元表达什么，避免哪些错误
+- Output: 插入宽度、宽高比、位图直插或矢量复现、验收要点
 ```
 
-## Training Flow Prompt Template
-
-Use this template when the figure must explain how a deep learning model learns from data.
+## 可直接填充的提示词
 
 ```text
-Create a 16:9 landscape teaching information graphic for an academic course report.
-Topic: Deep learning model training workflow.
-Reader question: How does a model learn from data and then produce an inference output?
-One core question: the training loop from data input to weight update and final inference.
-
-Required knowledge modules, arranged left to right:
-1. Training Data: image, text, and audio samples.
-2. Preprocessing: normalization, tokenization/encoding, batching.
-3. Neural Network: input layer, hidden layers, output layer.
-4. Forward Pass: arrow from processed input to prediction.
-5. Prediction and Label: side-by-side comparison panel.
-6. Loss Function: loss box or small loss curve.
-7. Backpropagation: reverse arrow from loss to model parameters.
-8. Optimizer / Update Weights: gradient descent update step.
-9. Iteration Loop: circular arrow showing repeated training epochs.
-10. Inference Output: trained model produces classification, generation, or prediction result.
-
-Visible text plan:
-Core labels should include Training Data, Preprocessing, Neural Network, Forward Pass, Prediction, Label, Loss Function, Backpropagation, Optimizer / Update Weights, Inference Output, and Epoch Loop. Reasonable extra text is allowed when it clarifies a module, legend, axis, or flow direction.
-
-Visual style:
-teaching information graphic, textbook figure, course handout, paper overview figure, clean white background, module boxes, clear arrows, compact legend, high semantic density, restrained blue and gray with orange emphasis for loss and gradient.
-
-Negative prompt:
-not a technology poster, no futuristic AI artwork, no sci-fi data center, no meaningless glowing lines, no random servers, no random cubes, no abstract neural-network decoration, no empty gradient background, no decorative chips unless they represent compute.
-
-Acceptance criteria:
-Every visible element must map to a named concept. All listed modules must be present. Arrows must express data flow or gradient flow. Visible text must be readable, accurate, relevant, and non-garbled.
+为《〈课程名〉》的〈小节〉画一幅〈学术方法图／实验设计对照图／机制局部图〉。正文采用〈已确认的文风〉，读者需要看懂〈一个具体关系〉。依据〈确认的事实〉，只表现〈范围〉。
+〈具体描述主对象及其局部结构〉。从〈入口〉沿〈路径〉到〈出口〉。〈A 与 B 如何对应、汇合或分开〉。〈不能连接的两处及原因〉。把〈关键差异〉放在视觉中心，用〈具体几何、剖面或匹配位置〉解释，其他信息退居次层。
+图内用语沿用正文，〈逐个列出核心标签及其位置〉。〈线型和箭头〉表示〈含义〉，〈需要时给出小图例〉。图号、图题、长说明交给正文。
+成图按〈宽〉毫米插入，比例〈宽高比〉。白底，深色字，短标签水平排，主次两级，统一笔画，线端清楚，四周留安全边。用少量低饱和色区分角色，并用轮廓、线型或位置保证灰度可读。〈加入本次输出路线的要求〉。
+不画〈最容易误导读者的具体内容〉，无装饰底纹、悬浮阴影、宣传标题、水印或无来源数字。
 ```
 
-## PPT reconstruction exception
+Delete irrelevant clauses. Aim for a teaching information graphic, paper overview figure or system pipeline figure, not a technology poster. Generic tech aesthetic words are insufficient. Every visible element must map to a named concept. Do not use futuristic AI artwork. Do not add meaningless glowing lines. Do not add random servers. Do not add random cubes. Do not pile up abstract neural-network decoration.
 
-If the user selects editable PPT reconstruction, follow [ppt-figure-reconstruction.md](ppt-figure-reconstruction.md). The AI image supplies a layout reference; final verified text, shapes and arrows are rebuilt as native PPT objects, then exported and inserted through a verified vector-preserving route. The direct-image one-pass/no-overlay policy below does not prohibit this separate reconstruction workflow. Fix labels in native objects rather than repeatedly regenerating the reference image. A bitmap placed in PPT/PDF remains raster, and any retained raster regions must be disclosed.
+### Training flow example for explicit image-generation trials only
 
-## One-Pass Text-To-Image Label Policy
+For a normal report, draw these lanes and links directly in TikZ or native PPTX.
 
-This section applies when the accepted AI raster image itself is inserted in the report, without PPT reconstruction.
+```text
+Draw a two-lane methods figure for a formal machine learning report. Explain how training updates parameters while inference uses them unchanged. In the upper lane, connect Training Data → Preprocessing → Neural Network → Prediction. Label the model-to-prediction arrow “Forward Pass”. Feed Prediction and a separate ground-truth Label into Loss Function. Route Backpropagation from the loss to Optimizer / Update Weights, then return to the network parameters along the outer lower edge of the training lane.
+In a separate lower lane show New Sample → Preprocessing → Frozen Model → Inference Output. Connect the trained parameters to the frozen model with a single thin arrow labelled “Copy once”. No ground truth, loss or update path in the inference lane. Use a white canvas, dark type and solid flow lines. Distinguish the dashed update loop with a compact key. Fit 150 mm width at 2:1. Keep all labels legible. No scores, invented charts or page title.
+```
 
-Architecture, schematic, flowchart, pipeline, and model-structure figures must have readable final text labels in the generated image itself. For text-to-image figures, one-pass text-to-image is mandatory: the accepted PNG/JPEG must already contain the labels, arrows, and legend.
+## 生成与复核
 
-No post-generation label overlay is allowed for AI diagram semantics. Final text labels are required.
+通过宿主可用的内置图像生成工具实际生成。保存原图、日期、提示词、图号、示意用途和审核结果。先按正文逐段走读图的主路径，再查支路、缺失、文字与缩小后的可读性。反馈要定位到具体对象、应改的关系和应保持的构图。保留有效部分，集中修正缺陷。重试不计作新增插图。
 
-Do not create an unlabeled AI background and then repair the semantics later. The visible text plan guides generation and review, but it is not a strict whitelist. Do not reject a figure only because it contains useful text outside the initial plan. Reject or regenerate when visible text is unreadable, garbled, factually wrong, misleading, irrelevant, or visually disruptive. If repeated generations fail, reject the AI figure and use TikZ/self-drawn/vector output as a separate non-AI figure.
+**需要矢量图**。生成前确认复现和导出能力。提示词要求分离的轮廓、平面填色、清晰端点、无纹理遮挡。生成后必须按[矢量复现流程](ppt-figure-reconstruction.md)逐图重建并核验。可以在原生重建时修正文字和局部错误。核心结构失真先修正参考图。禁止以“矢量风格”位图代替交付。
 
-For text-heavy report diagrams, prefer short English labels in AI generation when the report can explain them in Chinese nearby. Use Chinese labels in AI generation only if the model reliably renders them and the rendered figure is inspected at final size.
+**位图直插**。要求一次成图含最终文字和符号。Architecture, schematic, flowchart, pipeline, and model-structure figures must have readable final text labels in the accepted one-pass text-to-image output. No post-generation label overlay. Final text labels are required.
 
-## Actor/Critic Text Review
+Actor/Critic text review checks whether labels are readable, accurate, relevant, and non-garbled. The plan is not a strict whitelist. Keep reasonable extra text if it clarifies a relationship. Do not reject a figure only because it contains useful text outside the initial plan. Reject or regenerate when visible text is unreadable, misleading or unsupported.
 
-Use Actor/Critic text review after generation instead of enforcing a closed vocabulary. The Actor records the intended visible text plan before generation. The Critic then reviews all visible text in the generated image and classifies it:
+在成品宽度检查错别字、符号、图例和箭头，确认图题只出现一次。失败时具体指出错误并重新生成。确实无法达到数量、质量或矢量要求时报告缺口，变更交付方式须获得用户同意。
 
-- `required and correct`: core labels that support the figure's knowledge structure
-- `useful extra text`: reasonable extra text that clarifies a module, legend, axis, or flow direction
-- `harmless extra text`: minor text that does not affect meaning or professionalism
-- `blocking text defect`: unreadable, misspelled, garbled, hallucinated, irrelevant, misleading, or visually disruptive text
+## 可选参考
 
-Accepted AI figures may contain reasonable extra text when it improves explanation. Blocking text defects require regeneration, replacement with a deterministic diagram, or removal of the AI figure from the report.
-
-## Density Requirements
-
-Choose visual density based on the job:
-
-- `low`: only for cover-style conceptual orientation; not acceptable for mechanism diagrams.
-- `medium`: 4 to 7 named modules, 3 to 6 arrows, one legend or lane grouping.
-- `high`: 8 to 12 named modules, multiple lanes, feedback loops, or grouped submodules.
-
-A report-grade AI diagram should usually be `medium` or `high`. Sparse atmospheric output fails unless the user explicitly asked for a cover illustration.
-
-## Critic Acceptance Gate
-
-The Critic must inspect the generated image and answer:
-
-- What is the one core question this figure answers?
-- Which required knowledge modules are visible?
-- Is visible text readable, accurate, relevant, and non-garbled?
-- Does any reasonable extra text improve explanation rather than create noise?
-- Do arrows encode true data flow, control flow, gradient flow, comparison, or hierarchy?
-- Does each non-structural visual element have a semantic purpose?
-- Is the figure a teaching information graphic rather than a technology poster?
-- Would the reader understand the mechanism without the caption?
-- Is there any meaningless glowing line, random server, random cube, or abstract decoration?
-- Does the figure remain readable after DOCX/PDF scaling?
-
-Reject the image if any required module is missing, any important label is wrong, any arrow is ambiguous, or the image relies on atmosphere rather than structure.
-
-## Attribution Requirements
-
-Every accepted AI image must be recorded in `image-attributions.md` or the run ledger with:
-
-- final file path
-- prompt card
-- generation date
-- whether it is concept-enhancement or explanatory
-- note that it is not evidence
-- Critic acceptance notes
-- any rejected attempts and why they failed
-
-Do not place raw provenance lines below figures in the report body unless the assignment or user explicitly requires visible provenance.
+[CCFA-Skills 的 ccf-visual-composer](https://github.com/mikubaka88/CCFA-Skills/blob/main/ccf-visual-composer/SKILL.md) 可供参考学术方法图的内容梳理、整体生成与针对性微调。它的生图流程以位图交付，不能承担矢量重建。仅借鉴与本次选择相符的绘图思路，无需安装、加载整套工作流或重复问答。若工具不可用，明确区分已完成的提示词与尚未生成的图。

@@ -20,8 +20,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
-      - name: Download and validate the official Star History chart
+      - name: Refresh the official chart and current GitHub star snapshot
         env:
+          GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -30,27 +31,16 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 --max-time 60 \
             "https://api.star-history.com/svg?repos=${REPOSITORY}&type=Date" \
             --output "$chart"
-          python3 - "$chart" <<'PY'
-          import os
-          import sys
-          from pathlib import Path
-          from xml.etree import ElementTree as ET
-
-          data = Path(sys.argv[1]).read_bytes()
-          root = ET.fromstring(data)
-          assert root.tag == '{http://www.w3.org/2000/svg}svg', 'Expected an SVG chart'
-          labels = ' '.join(''.join(node.itertext()) for node in root.iter()
-                            if node.tag == '{http://www.w3.org/2000/svg}text')
-          assert os.environ['REPOSITORY'] in labels, 'Missing repository legend'
-          assert 'GitHub Stars' in labels, 'Missing chart axis'
-          Path('docs/star-history.svg').write_bytes(data)
-          PY
+          total="$(gh api "repos/$REPOSITORY" --jq '.stargazers_count')"
+          gh api --paginate "repos/$REPOSITORY/stargazers?per_page=100" \
+            -H 'Accept: application/vnd.github.star+json' --jq '.[].starred_at' |
+            python3 scripts/update_star_history.py "$REPOSITORY" "$chart" "$total"
       - name: Commit chart changes
         run: |
           set -euo pipefail
-          git add docs/star-history.svg
+          git add docs/star-history.svg docs/star-history.json
           if git diff --cached --quiet; then
-            echo "The official chart is unchanged."
+            echo "The chart and snapshot are unchanged."
             exit 0
           fi
           git config user.name 'github-actions[bot]'

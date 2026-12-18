@@ -13,6 +13,8 @@ from xml.etree import ElementTree as ET
 
 from docx import Document
 
+from qa_references import docx_problems
+
 
 DEFAULT_PLACEHOLDERS = [
     "{{",
@@ -141,6 +143,7 @@ def has_body_page_number_restart(xml: str, doc: Document) -> bool:
         text = paragraph.text.strip()
         style_name = paragraph.style.name if paragraph.style is not None else ""
         has_toc_field = any("TOC" in (field.get(f"{{{W_NS['w']}}}instr") or "") for field in element.findall(".//w:fldSimple", W_NS))
+        has_toc_field |= any("TOC " in (node.text or "") for node in element.findall(".//w:instrText", W_NS))
         has_section_break = element.find("./w:pPr/w:sectPr", W_NS) is not None
         style_lower = style_name.lower()
         is_toc_content = has_toc_field or normalized_text(text) in {"目录", "目錄"} or style_lower.startswith("toc")
@@ -248,12 +251,15 @@ def main() -> int:
         return 2
 
     doc = Document(str(docx_path))
+    failures.extend(docx_problems(doc))
     xml = read_document_xml(docx_path)
     text = docx_text(doc)
     headings = heading_counts(doc)
-    inline_shapes = len(doc.inline_shapes)
+    inline_shapes = sum(shape._inline.docPr.get("descr") != "校徽" for shape in doc.inline_shapes)
     captions = formal_figure_captions(text)
-    table_count = len(doc.tables)
+    # Layout tables for metadata and code are not data tables.
+    table_count = sum(not table._tbl.xpath('./w:tblPr/w:tblCaption[@w:val="ReportCoverMetadata" or @w:val="ReportCodeBlock"]')
+                      for table in doc.tables)
     toc_field = has_toc_field(xml)
     reference_pagebreak = has_page_break_before_reference(xml)
     body_page_start_1 = has_body_page_number_restart(xml, doc)

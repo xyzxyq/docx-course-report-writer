@@ -1,61 +1,37 @@
-# Intake and compact run record
+# 报告启动与记录
 
-For report creation/editing, ask the output format unless explicitly specified: **DOCX / LaTeX / Typst**. An attached template alone is not an explicit output selection. A PDF-only request still needs the source-format choice. Do not ask again once answered. Analysis and skill maintenance skip this intake.
+用户只需自然语言作答。由智能体维护一份选择记录，放在报告工作目录、源码树之外，避免进源码包。先查当前任务已确认的要求，缺什么问什么。选项受宿主数量限制时分批问，先模板、格式、风格，再校徽与配图。第一次回复包含实际问题，避免长篇流程介绍。题目、篇幅、评分点、提交要求、组员与学号可从任务书或已有材料提取，重要冲突先澄清。
 
-Use the host's available interactive question tool; otherwise ask in text. Explain the trade-offs in the choice labels/descriptions or a short preceding message, not only in internal notes. Ask only unanswered questions.
+## 记录规则
 
-## First interaction: format and AI enablement
+以下是一个已回答的例子，**禁止当作默认值**。从空对象 `{}` 开始，只写本份报告已确认的值。沿用用户对本份报告的选择，后续修复无需重问。
 
-Suggested wording: “报告需要哪种格式？三者的主要取舍如下。是否需要 AI 生成的概念/解释性插图？”
-
-| Format | Advantages to tell the user | Limitations to tell the user |
-|---|---|---|
-| DOCX | Word/WPS 可视化编辑方便，适合学校 Word 模板与协作修改 | 跨软件字体、分页和目录可能变化，复杂公式与交叉引用需要额外维护 |
-| LaTeX | 公式、编号、引用与长文档排版强，PDF 版式稳定，源码可复现 | 需要语法和编译环境，初学编辑成本较高，与 Word 模板不能直接互换 |
-| Typst | 语法较简洁，编译预览方便，适合公式与结构化报告 | 模板与插件生态相对较小，不直接兼容 Word/LaTeX 源文件，仍需检查字体与编译环境 |
-
-LaTeX/Typst deliver PDF **and editable source**, not DOCX. If a format is already specified, do not ask again or repeat the full comparison; mention only a constraint that affects the task. AI illustrations: **No / Yes**, for concepts and explanations only, never experimental proof.
-
-At first report use, include the verified subagent model/effort and concurrency notice from [multi-agent-workflow.md](multi-agent-workflow.md), with the option to adjust or disable collaboration. Reuse recorded preferences and disclosure instead of asking on every turn. This optional adjustment does not block work or turn silence into explicit consent; required format/AI answers still need a response. Check host restrictions before dispatch. A small edit does not need workers merely because settings were disclosed.
-
-## Conditional follow-up: only if AI is enabled
-
-Ask the final insertion count (positive integer) and this question together, unless already answered:
-
-> 是否需要将 AI 插图用 PPT 原生文字、形状和线条复现，保留可编辑 PPTX，再导出 PDF 并插入报告？
->
-> - **不需要，直接使用 AI 图片**：步骤少，保留原图效果；图片仍是位图，不能逐个编辑其中的文字和图形。
-> - **需要，PPT 可编辑复现**：适合架构图、流程图等，可编辑重建对象；需额外复现与核验，照片/纹理不一定能完全矢量化。保留 PPTX 和 PDF，Word 内的矢量保留情况需要验证。
-
-The PPT question is required after AI opt-in, not inferred from an editable-report request. No default selection or silence counts as an answer. While it is pending, continue independent source/research work but do not generate/reconstruct the affected figures. If AI is disabled, ask neither count nor PPT question. User-requested reconstruction of an existing non-AI image can still use the same workflow without enabling AI generation. Details only for the selected route: [ppt-figure-reconstruction.md](ppt-figure-reconstruction.md).
-
-Reuse explicit AI choices; do not treat silence or preselection as an answer. Only missing essential task information should block drafting. Inspect supplied materials while awaiting answers. Respect an explicit no-cover or blank-document request. Resolve conflicts between the requested format and assignment before building.
-
-Keep one short record (file or work notes), not parallel plans/checklists/transcripts:
-
-```markdown
-# Report run
-- Assignment / requested format / answer source:
-- Authoritative source / template / required deliverables:
-- Cover metadata and missing inputs:
-- Mandatory requirements → report locations / supporting evidence / acceptance checks:
-- Selected companion skills and purpose (only if used):
-- Subagent preferences: enabled/disabled; model/effort by role; concurrency; setting source and disclosure state:
-- Worker tasks used: scope / owned files / requested settings / observed settings or unknown / completion status:
-- AI enabled / insertion count / attempts:
-- PPT reconstruction: yes/no/not applicable; answer source:
-- If reconstructed: PPTX / exported PDF / inserted vector asset / residual raster parts / target-app verification:
-- Environment / build command / tool versions:
-- Evidence paths and verified facts:
-- Key claims: source passage/table/raw-result locator, conditions, calculation and support status (reuse evidence entries):
-- Reference Metadata Ledger: verified metadata/source links (reuse bibliography where sufficient):
-- Figures: source, role, caption, visible-text check (only if used):
-- Build ID or artifact hash:
-- Checks performed / reviewed pages:
-- Repair rounds used (0–2) / findings and fixes:
-- Pending limitations / final artifact paths:
+```json
+{"template":"builtin","format":"latex","style":"正式学术","logo":"official","school":"用户给出的学校全称","ai":true,"count":2,"vector":true}
 ```
 
-Citation rules and reference-quality checks live in SKILL.md and [report-qa-checklist.md](report-qa-checklist.md); record their results without duplicating the checklist.
+| 字段 | 有效答案和动作 |
+|---|---|
+| template | `provided` 依照用户模板，`existing` 沿用现稿，`builtin` 内置，`none` 无模板。分清强制模板和仅参考的范例。仅作风格参考的附件不等同于指定构建模板。用户愿提供但尚未发送时等待文件。学校样稿中的身份、结论和图表不可直接照搬。 |
+| format | `docx` / `latex` / `typst`。PDF 是交付物，不代替源格式。指定源码则不重复问。 |
+| style | 非空文字。正式学术用问题、论证与边界，实验纪实写条件、观察和解释，课程心得以用户实际经历为依据。自定义或沿用原稿时记录具体选择。 |
+| logo | `preserve` 保留原稿或学校模板，`provided` 自备，`official` 从官网获取并填写 school，`none` 不需要或明确无封面。匿名评审禁止放置校徽和身份信息。 |
+| ai | 明确使用内置生图才填 true，明确不用填 false。只说“加几张图”要询问图源。关闭后删除 count、vector 和 vector_format，不问后续。只关闭内置生图时仍主动绘制必要的结构图、流程图和数据图。 |
+| count | 仅启用时必答。正整数为最终插入的 AI 图数。仅当用户明确说“按需决定”时记 `"auto"`，可为零，交付时说明实际张数。沉默或只说“可以用”仍须追问。重试和复现不另计，直接绘图单独计。另有总图数、调用次数或费用上限时分别遵守。 |
+| vector | 仅启用时必答。明确需要矢量版填 true，明确只要位图填 false。和数量分开记录。需要时先生成，再逐张[高保真复现](ppt-figure-reconstruction.md)。 |
+| vector_format | 仅 vector 为 true 且用户指定其他格式时记录，如 `svg`。默认用可编辑 PPTX 并导出矢量 PDF，不重复询问格式。 |
 
-Add only applicable detail: template-fidelity notes for supplied DOCX, runtime/logs for experiments, screenshot identities for visual proof, prompt cards for AI images. Record independent review only if actually performed; distinguish self-review and unavailable checks. Never label an unavailable check as passed. The two-round budget in SKILL.md applies across all reviewers. Quality measurements, when useful, reuse the gate results in [report-qa-checklist.md](report-qa-checklist.md) rather than a separate scorecard.
+**当用户已说“内置生图 2 张”**，只补问“这两张示意图需要矢量版吗？推荐生成后高保真重建为可编辑 PPTX 并导出矢量图，也可指定 SVG 等格式。无需矢量版就直接插入位图。”用户未启用时不预设。不把“高清”“论文风”“看起来像矢量”或“不用 PPT”解读为矢量选择。启用时可在同一轮分别问数量和矢量需求。
+
+旧记录移除 `ppt` 字段，依据用户原话迁移。已明确要原生 PPT 重建或只插入原始位图时可复用原答案。仅有旧开关且意图不明时只补问矢量需求。
+
+`python scripts/report_intake.py <record.json>` 列出缺项。通过只说明记录完整，仍须核对回答来源和实际文件。首次需要协作时按 [协作设置](multi-agent-workflow.md) 简短说明，不以此代替必答问题。已有定稿仅调整排版时，用户若明确要求其他内容不变，即沿用原稿风格、校徽且不新增 AI 图。生成工具不可用、数量达不到或模板冲突，说明具体影响，询问替代方案，不自行改答案。
+
+## School logo
+
+1. 学校身份可从用户给出的官网链接、模板或学校全称核实。重名、分校、学院徽记不明时只追问必要区别。不得根据邮箱、姓名或专业猜学校。没有要求放置校徽时不下载。
+2. 用户选择官网获取后，主动查找学校官网的学校标识、视觉识别系统、校徽或学校简介页面。核对全称、版本、使用说明与适用场景。优先正式下载素材，确认来自学校页面或其明确链接的资源。拒绝搜索缩略图、百科替代图、第三方水印图和 AI 仿制。只将学校名用于公开检索。
+3. 下载到本地，检查文件类型、实际图案、边界、分辨率和比例。仅使用静态图片，避免外部引用。将来源页、原文件链接、获取日期、路径记录在素材说明。无法确认、官网不可达或使用限制冲突时，询问上传原图或省略。其余不依赖的工作继续。
+4. 模板已有合规校徽则复用。内置封面放在课程名上方，等比限宽 60 mm、限高 20 mm。DOCX 传 `--school-logo <本地 PNG 或 JPEG>`，LaTeX 设置 `\SchoolLogo`，Typst 设置 `school-logo`，使用源码包内相对路径。检查最终首页没有拉伸、重复、裁切、跨页或文字碰撞。
+
+在同一份工作记录中按需保留评分点、证据定位、来源、图数、构建命令、审核页码及未验证项。记录与素材说明不写入正文。交付前使用 [验收清单](report-qa-checklist.md)。

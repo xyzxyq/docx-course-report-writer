@@ -10,9 +10,17 @@ Verify the required behavior on the chosen runtime. Linux-specific tasks require
 
 Capture the intended visible application/page/terminal with enough context. Preserve raw captures before annotation. Inspect for login/error/CAPTCHA/wrong-tab captures. PDF page renders and images made from logs are not real application screenshots.
 
+## Project reports
+
+Use [project evidence rules](source-quality.md#project-evidence). Only cited external sources go in a bibliography. Local file evidence remains in the run record.
+
+## Visual planning
+
+[Choose and insert useful figures](figures-and-diagrams.md) with the outline. Draw verified workflows and data plots even with image generation disabled. Respect text-only requests and limits on total figures. Integrate each figure with its first discussion and interpret it. Inspect the actual page at reading size.
+
 ## AI figures
 
-Only after explicit AI permission/count and the conditional PPT-reconstruction answer, read ai-image-prompting.md and use the available image tool/skill under its current instructions. Plan conceptual content, labels and directional relationships before generation. Check once in the rendered report, batch defects, and use the shared repair budget. Keep provenance outside report prose unless academically required. AI figures cannot substitute for measured results. For selected PPT reconstruction, follow ppt-figure-reconstruction.md; the direct-raster one-pass rule does not apply to native-object rebuilding.
+[Choose the drawing method per figure](figures-and-diagrams.md#先判断画法). Draw geometry, timelines and topology directly even if AI is allowed. For suitable conceptual subjects with explicit opt-in, count and vector choice, use [the prompt guide](ai-image-prompting.md). Start from the agreed voice and the supporting paragraph. Generate with the available built-in tool. For vector requests, [reconstruct each figure](ppt-figure-reconstruction.md) after generation. Verify the inserted result. Check only real data, logs and captures as experimental evidence.
 
 ## Completion
 

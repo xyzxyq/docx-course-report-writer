@@ -3,6 +3,7 @@
 #let cjk-font = "Songti SC" // Windows: "SimSun"; portable install: "Noto Serif CJK SC".
 #let heading-font = "Heiti SC" // Windows: "SimHei"; portable install: "Noto Sans CJK SC".
 #let latin-font = "Times New Roman"
+#let school-logo = none // Or a verified local path such as "assets/school-logo.png".
 #let course = "课程名称"
 #let title = "报告题目"
 #let college = "学院系别"
@@ -31,6 +32,16 @@
 #show heading.where(level: 3): set text(size: 12pt)
 #set math.equation(numbering: "(1)")
 #set figure.caption(position: bottom)
+#show figure.where(kind: table): set figure.caption(position: top)
+#set table(stroke: 0.5pt + black, fill: none, inset: (x: 6pt, y: 5pt))
+#let report-table(columns: auto, header, ..cells) = table(
+  columns: columns, stroke: none, align: center + horizon,
+  table.hline(stroke: 1.5pt + black),
+  table.header(..header.map(item => strong(item))),
+  table.hline(stroke: 0.75pt + black),
+  ..cells.pos(),
+  table.hline(stroke: 1.5pt + black),
+)
 #set figure(numbering: n => context {
   numbering("1.1", counter(heading).get().first(), n)
 })
@@ -44,39 +55,61 @@
     link(el.location(), [#prefix #numbering("1.1", counter(heading).at(el.location()).first(), counter(figure.where(kind: el.kind)).at(el.location()).first())])
   } else { it }
 }
+#import "report-code.typ": report-code, code-count
 // Reset figure and table counters only at numbered body chapters.
 #show heading.where(level: 1): it => {
   if it.numbering != none {
     counter(figure.where(kind: image)).update(0)
     counter(figure.where(kind: table)).update(0)
+    code-count.update(0)
   }
   it
 }
 
+#show raw.where(block: true): it => report-code(it, cjk: cjk-font)
+
+// Keep the title outside the metadata grid. Use a newline for an intentional break.
 #align(center)[
-  #v(22mm)
-  #text(font: heading-font, size: 18pt, weight: "bold")[《#course》]
-  #v(12mm)
-  #text(font: heading-font, size: 22pt, weight: "bold")[课程报告]
-  #v(22mm)
+  #set par(first-line-indent: 0pt, justify: false, spacing: 0pt, leading: 8pt)
+  #if school-logo == none {
+    v(25mm)
+  } else {
+    image(school-logo, width: 60mm, height: 20mm, fit: "contain")
+    v(6mm)
+  }
+  #text(font: heading-font, size: 26pt, weight: "bold")[《#course》]
+  #v(9mm)
+  #text(font: heading-font, size: 18pt)[课程报告]
+  #v(16mm)
+  #text(font: heading-font, size: 16pt, if title.contains("\n") {
+    title
+  } else {
+    title.replace("——", "\n——", count: 1)
+  })
+  #v(10mm)
+  #v(1fr)
   #set text(size: 13pt)
-  #set par(first-line-indent: 0pt)
-  #table(
-    columns: (24mm, 90mm), stroke: none, inset: (y: 3mm), row-gutter: 3mm,
-    align: (right, center),
-    [实验题目], table.cell(stroke: (bottom: 0.5pt))[#title],
-    [学院系别], table.cell(stroke: (bottom: 0.5pt))[#college],
-    [专业名称], table.cell(stroke: (bottom: 0.5pt))[#major],
-    [学生姓名], table.cell(stroke: (bottom: 0.5pt))[#student],
-    [学生学号], table.cell(stroke: (bottom: 0.5pt))[#student-id],
-    [任课教师], table.cell(stroke: (bottom: 0.5pt))[#teacher],
+  #set par(leading: 6pt)
+  #grid(
+    columns: (24mm, 94mm),
+    row-gutter: 6mm,
+    align: (left + horizon, center + horizon),
+    ..(("学院系别", college), ("专业名称", major), ("学生姓名", student),
+       ("学生学号", student-id), ("任课教师", teacher)).map(row => (
+      row.first(),
+      block(width: 100%, inset: (bottom: 1.5mm), stroke: (bottom: 0.45pt))[#row.last()],
+    )).flatten()
   )
   #v(1fr)
-  #text(size: 10.5pt)[#date]
-  #v(10mm)
+  #text(size: 12pt)[#date]
+  #v(12mm)
 ]
 #pagebreak()
-#outline(title: [目 录], depth: 3)
+#[
+  #set par(first-line-indent: 0pt, spacing: 6pt)
+  #show outline.entry.where(level: 1): set text(weight: "bold")
+  #outline(title: [目 录], depth: 3)
+]
 #pagebreak()
 #set page(numbering: "1", number-align: center)
 #counter(page).update(1)
@@ -90,23 +123,46 @@
 == 方法说明
 公式示例：
 $ macron(x) = 1/n sum_(i=1)^n x_i $ <eq-mean>
-@eq-mean 表示算术平均值；实际分析应说明数据来源和适用条件。
+@eq-mean 给出算术平均值。@fig-mean 用两组示例数据说明，平均值相同时，观测值的分布仍可能不同。
+
+// Demonstration values only. Replace the entire figure with verified report content.
 #figure(
-  box(stroke: 0.5pt, inset: 12pt, width: 80%)[
-    #align(center)[研究问题 $arrow.r$ 方法设计 $arrow.r$ 证据分析]
-  ],
-  kind: image, supplement: [图], caption: [研究过程示意],
-) <fig-process>
-如 @fig-process 所示，结论应由证据支持。
+  block(width: 134mm, height: 40mm, {
+    set text(size: 10pt)
+    let at(x, y, body) = place(top + left, dx: x * 1mm, dy: y * 1mm, body)
+    at(0, 9.5, [甲组])
+    at(0, 21.5, [乙组])
+    at(54, 1, block(width: 40mm, align(center, [均值 $= 5$])))
+    at(74, 7, line(end: (0mm, 26mm), stroke: (thickness: 0.5pt, dash: "dashed")))
+    at(22, 33, line(length: 104mm, stroke: 0.5pt))
+    for i in range(9) {
+      let x = 22 + 13 * i
+      at(x, 32, line(end: (0mm, 2mm), stroke: 0.5pt))
+      at(x - 3, 35, block(width: 6mm, align(center, str(i + 1))))
+      if i in (3, 4, 5) { at(x - 1.25, 10.25, circle(radius: 1.25mm, fill: black)) }
+      if i in (0, 4, 8) { at(x - 1.25, 22.25, circle(radius: 1.25mm, fill: black)) }
+    }
+  }),
+  kind: image, supplement: [图], caption: [相同均值下两组示例数据的分布],
+) <fig-mean>
+甲组为 4、5、6，乙组为 1、5、9。两组均值都为 5，乙组的极差为 8，是甲组的四倍。
 #figure(
-  table(columns: (1fr, 2fr), stroke: 0.5pt,
-    table.header([项目], [记录要求]),
+  report-table(columns: (30%, 52%), ([项目], [记录要求]),
     [输入], [保留数据来源], [输出], [保存实际结果],
   ),
   supplement: [表], caption: [证据记录要求],
 ) <tab-evidence>
 
 = 讨论与结论
+以下代码计算每组观测的极差，供核对前文的比较结果。
+#report-code(title: [计算样本极差], language: "Python", cjk: cjk-font,
+  ```python
+  def spread(values):
+      if not values:
+          raise ValueError("样本不能为空")
+      return max(values) - min(values)
+  ```
+)
 结合实际结果说明限制，避免将模板示例作为实验结论。@tab-evidence 仅展示记录结构。
 
 #pagebreak()

@@ -1,9 +1,10 @@
 % Copy this folder, replace metadata/body/bibliography, then compile with latexmk -xelatex.
 \documentclass[UTF8,a4paper,fontset=fandol,zihao=5,openany]{ctexrep}
 \usepackage[margin=25.4mm]{geometry}
-\usepackage{graphicx,booktabs,amsmath}
+\usepackage{graphicx,booktabs,array,amsmath,lmodern}
 \usepackage[sort&compress]{gbt7714}
 \usepackage{caption}
+\input{report-code.tex}
 \usepackage[hidelinks]{hyperref}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 % Fandol is bundled with TeX Live: deterministic CJK choice on Windows and macOS.
@@ -14,11 +15,18 @@
   subsection={format=\heiti\bfseries\fontsize{12}{16}\selectfont}}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{6pt}
-\captionsetup{position=bottom,font=small,labelsep=space}
+\captionsetup{font=small,labelsep=space}
+\captionsetup[figure]{position=bottom}
+\captionsetup[table]{position=top,font=normalsize,skip=6pt}
+\setlength{\heavyrulewidth}{1.5pt}
+\setlength{\lightrulewidth}{0.75pt}
+\renewcommand{\arraystretch}{1.25}
 \renewcommand{\bibfont}{\fontsize{10}{12}\selectfont}
 \setcounter{tocdepth}{2}
 
 % Replace these sample values before report delivery; do not invent personal details.
+% Optional: set to a verified local filename (e.g. assets/school-logo.png).
+\newcommand{\SchoolLogo}{}
 \newcommand{\ReportCourse}{课程名称}
 \newcommand{\ReportTitle}{报告题目}
 \newcommand{\ReportCollege}{学院系别}
@@ -28,34 +36,58 @@
 \newcommand{\ReportTeacher}{任课教师}
 \newcommand{\ReportDate}{提交日期}
 
+% A Chinese subtitle starts on its own line. Leave the metadata unchanged.
+\ExplSyntaxOn
+\newcommand{\CoverTitle}{
+  \tl_set:No \l_tmpa_tl {\ReportTitle}
+  \tl_if_in:NnF \l_tmpa_tl {\\}
+    {\tl_replace_once:Nnn \l_tmpa_tl {——} {\\——}}
+  \tl_use:N \l_tmpa_tl
+}
+\ExplSyntaxOff
+
 \begin{document}
+\hypersetup{pageanchor=false}
 \fontsize{10.5}{13.125}\selectfont
 \pagestyle{empty}
+% Full-width title and wrapping metadata. Use \\ at a semantic break if needed.
 \begin{titlepage}
   \centering
-  \vspace*{22mm}
-  {\heiti\bfseries\fontsize{18}{24}\selectfont 《\ReportCourse》\par}
-  \vspace{12mm}
-  {\heiti\bfseries\fontsize{22}{28}\selectfont 课程报告\par}
-  \vspace{22mm}
-  {\fontsize{13}{22}\selectfont
-  \begin{tabular}{rl}
-    实验题目 & \underline{\makebox[90mm]{\ReportTitle}}\\[6mm]
-    学院系别 & \underline{\makebox[90mm]{\ReportCollege}}\\[6mm]
-    专业名称 & \underline{\makebox[90mm]{\ReportMajor}}\\[6mm]
-    学生姓名 & \underline{\makebox[90mm]{\ReportStudent}}\\[6mm]
-    学生学号 & \underline{\makebox[90mm]{\ReportStudentID}}\\[6mm]
-    任课教师 & \underline{\makebox[90mm]{\ReportTeacher}}
-  \end{tabular}\par}
+  \setlength{\parskip}{0pt}
+  \linespread{1}\selectfont
+  \ifx\SchoolLogo\empty
+    \vspace*{20mm}
+  \else
+    \includegraphics[width=60mm,height=20mm,keepaspectratio]{\SchoolLogo}\par
+    \vspace{6mm}
+  \fi
+  {\heiti\bfseries\fontsize{26}{36}\selectfont 《\ReportCourse》\par}
+  \vspace{9mm}
+  {\heiti\fontsize{18}{26}\selectfont 课程报告\par}
+  \vspace{16mm}
+  {\heiti\fontsize{16}{26}\selectfont \CoverTitle\par}
+  \vspace{10mm}\vfill
+  \newcommand{\CoverField}[2]{%
+    \noindent\makebox[24mm][l]{#1}%
+    \parbox[c]{94mm}{\centering\strut #2\strut\par
+      \vspace{1mm}\hrule height 0.45pt}%
+    \par\vspace{5mm}}
+  {\fontsize{13}{19}\selectfont
+    \CoverField{学院系别}{\ReportCollege}
+    \CoverField{专业名称}{\ReportMajor}
+    \CoverField{学生姓名}{\ReportStudent}
+    \CoverField{学生学号}{\ReportStudentID}
+    \CoverField{任课教师}{\ReportTeacher}}
   \vfill
-  {\ReportDate\par}
-  \vspace*{10mm}
+  {\fontsize{12}{18}\selectfont \ReportDate\par}
+  \vspace*{12mm}
 \end{titlepage}
 \pagenumbering{gobble}
 \tableofcontents
 \thispagestyle{empty}
 \clearpage
 \pagenumbering{arabic}
+\hypersetup{pageanchor=true}
 \pagestyle{plain}
 
 \chapter{研究目的}
@@ -70,24 +102,56 @@
 \begin{equation}\label{eq:mean}
 \bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i
 \end{equation}
-式\eqref{eq:mean}表示算术平均值；实际分析应说明数据来源和适用条件。
+式\eqref{eq:mean}给出算术平均值。图\ref{fig:mean}用两组示例数据说明，平均值相同时，观测值的分布仍可能不同。
+
+% Demonstration values only. Replace the entire figure with verified report content.
 \begin{figure}[htbp]
   \centering
-  \fbox{\parbox{.72\linewidth}{\centering 研究问题 $\longrightarrow$ 方法设计 $\longrightarrow$ 证据分析}}
-  \caption{研究过程示意}\label{fig:process}
+  \setlength{\unitlength}{1mm}
+  \begin{picture}(134,40)
+    \small
+    \put(0,26){\makebox(16,5)[l]{甲组}}
+    \put(0,14){\makebox(16,5)[l]{乙组}}
+    \put(22,7){\line(1,0){104}}
+    \multiput(22,6)(13,0){9}{\line(0,1){2}}
+    \put(22,0){\makebox(0,5){1}}
+    \put(35,0){\makebox(0,5){2}}
+    \put(48,0){\makebox(0,5){3}}
+    \put(61,0){\makebox(0,5){4}}
+    \put(74,0){\makebox(0,5){5}}
+    \put(87,0){\makebox(0,5){6}}
+    \put(100,0){\makebox(0,5){7}}
+    \put(113,0){\makebox(0,5){8}}
+    \put(126,0){\makebox(0,5){9}}
+    \multiput(74,7)(0,2){13}{\line(0,1){1}}
+    \put(54,34){\makebox(40,5){均值 $=5$}}
+    \linethickness{0.6pt}
+    \multiput(61,28.5)(13,0){3}{\circle*{2.5}}
+    \multiput(22,16.5)(52,0){3}{\circle*{2.5}}
+  \end{picture}
+  \caption{相同均值下两组示例数据的分布}\label{fig:mean}
 \end{figure}
-如图\ref{fig:process}所示，结论应由证据支持。
+甲组为 4、5、6，乙组为 1、5、9。两组均值都为 5，乙组的极差为 8，是甲组的四倍。
 \begin{table}[htbp]
   \centering
-  \begin{tabular}{ll}\toprule
-  项目 & 记录要求\\\midrule
-  输入 & 保留数据来源\\
-  输出 & 保存实际结果\\\bottomrule
-  \end{tabular}
   \caption{证据记录要求}\label{tab:evidence}
+  \begin{tabular}{>{\centering\arraybackslash}p{.28\linewidth}>{\centering\arraybackslash}p{.48\linewidth}}
+    \toprule
+    \textbf{项目} & \textbf{记录要求}\\\midrule
+    输入 & 保留数据来源\\
+    输出 & 保存实际结果\\\bottomrule
+  \end{tabular}
 \end{table}
 
 \chapter{讨论与结论}
+代码\ref{code:spread}计算每组观测的极差，供核对前文的比较结果。
+\begin{ReportCode}[code:spread]{计算样本极差}{Python}
+def spread(values):
+    if not values:
+        raise ValueError("样本不能为空")
+    return max(values) - min(values)
+\end{ReportCode}
+
 结合实际结果说明限制，避免将模板示例作为实验结论。表\ref{tab:evidence}仅展示记录结构。
 
 \clearpage

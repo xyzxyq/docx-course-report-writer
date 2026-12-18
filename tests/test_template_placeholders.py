@@ -212,6 +212,7 @@ class TemplatePlaceholderTest(unittest.TestCase):
             p.add_run().add_picture(BytesIO(PNG))
             add_field(p)
             template = root / "template.docx"
+            doc.core_properties.author = "School template"
             doc.save(template)
             original = template.read_bytes()
             draft = root / "draft.md"
@@ -227,6 +228,7 @@ class TemplatePlaceholderTest(unittest.TestCase):
                 check=True, capture_output=True, text=True,
             )
             result = Document(out)
+            self.assertEqual("School template", result.core_properties.author)
             self.assertEqual("姓名：张三（请核对）1", result.paragraphs[0].text)
             self.assertTrue(result.paragraphs[0].runs[2].underline)
             self.assertEqual(1, len(result.inline_shapes))

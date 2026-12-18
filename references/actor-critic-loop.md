@@ -1,6 +1,6 @@
 # Bounded review
 
-Perform one complete artifact review, followed by at most two focused repair rounds. Substantial reports use an independent reviewer when delegation is enabled and available; short edits use main-agent self-review. Model settings and first-use disclosure come from [multi-agent-workflow.md](multi-agent-workflow.md), not a second reviewer configuration. Analysis-only and skill maintenance do not automatically create report-review roles.
+Perform one complete artifact review, followed by focused repairs. Substantial reports use an independent reviewer when delegation is enabled and available; short edits use main-agent self-review. Model settings and first-use disclosure come from [multi-agent-workflow.md](multi-agent-workflow.md), not a second reviewer configuration. Analysis-only and skill maintenance do not automatically create report-review roles.
 
 ## Review handoff
 
@@ -12,7 +12,7 @@ The reviewer performs the single full content/rendered-page pass. The main agent
 
 ## Repair budget
 
-- Batch confirmed defects into one source edit and rebuild per round; maximum two repair rounds across self-review and independent review.
+- Batch confirmed defects into one source edit and rebuild per round; recheck the original acceptance criteria and respect the agreed resource limit.
 - Recheck affected claims, calculations, sections/assets and downstream TOC, citations, numbering and page flow. Reuse unaffected evidence; do not reread the entire conversation.
 - Stop on pass, exhausted budget, repeated unchanged failure or an external blocker. Remaining defects are pending, never silently accepted. Report a concrete next step instead of restarting the loop under a new role.
 - Optional stylistic changes do not trigger another round. Reject incorrect findings with evidence, not with a vote among agents.

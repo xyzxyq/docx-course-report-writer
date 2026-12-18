@@ -21,8 +21,8 @@ Select only the applicable task detail:
 |---|---|
 | Materials/source analysis | Map mandatory assignment requirements to sections/evidence/checks. Preserve template metadata and identify stale content. Check source passages supporting key claims, not just metadata. |
 | Runtime evidence | Use the intended OS/runtime; macOS is not proof of Linux behavior. Preserve real commands/logs/data. Missing prerequisites remain blockers; do not invent outcomes or perform unapproved system setup. |
-| Figure/evidence preparation | Use the selected figure route and confirmed facts. A screenshot must be an actual application capture. Preserve originals/provenance; verify labels, arrows and insertion-size readability. Honor the user's AI/PPT choices. |
-| Assigned drafting | Write only the owned section using confirmed claims and the shared terminology. Explain what the evidence supports and its limits; no filler or unsupported comparisons. Main agent integrates the argument and citation numbering. |
+| Figure/evidence preparation | Identify and draw useful figures from confirmed facts. Return the insertion point, callout and interpretation. A screenshot must be an actual application capture. Preserve originals/provenance; verify labels, arrows and insertion-size readability. Use the confirmed writing style, AI count and vector choice. Compare each requested reconstruction with its generated reference. |
+| Assigned drafting | Write only the owned section using confirmed claims and the shared terminology. Explain what the evidence supports and its limits; no filler or unsupported comparisons. Keep project-file evidence in working notes. Cite only verified external sources. Main agent integrates the argument and citation numbering. |
 | Format/build preparation | Operate only on the assigned source/copy. DOCX needs the available office field/export route; LaTeX/Typst need their selected compiler. Report actual output, commands and limitations; do not infer target-app fidelity. |
 
 ## Independent reviewer

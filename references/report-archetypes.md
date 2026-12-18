@@ -2,6 +2,10 @@
 
 Select the report type early because it determines evidence, structure, and QA priorities.
 
+## Project Report
+
+Start from requirements, design decisions, implementation, observed behavior and limitations. Inspect code and actual tests separately. Follow [project evidence rules](source-quality.md#project-evidence). Keep file paths, commits, logs and internal notes in working records. Cite external publications only where used. Omit the bibliography when none are cited and none are required.
+
 ## Experiment Report
 
 Prioritize:

@@ -69,7 +69,15 @@ class BuildReportFormatTest(unittest.TestCase):
             doc = Document(str(out))
             text = "\n".join(p.text for p in doc.paragraphs)
 
-            self.assertIn("报告题目    深度学习模型发展历程与最新架构调研", text)
+            self.assertEqual("深度学习模型发展历程与最新架构调研", doc.paragraphs[2].text)
+            self.assertEqual(doc.core_properties.title, doc.paragraphs[2].text)
+            self.assertFalse(doc.core_properties.author or doc.core_properties.last_modified_by)
+            with zipfile.ZipFile(out) as package:
+                self.assertNotIn("docProps/custom.xml", package.namelist())
+                self.assertNotIn("docProps/thumbnail.wmf", package.namelist())
+            self.assertGreater(doc.paragraphs[0].runs[0].font.size.pt, doc.paragraphs[1].runs[0].font.size.pt)
+            self.assertEqual([r.cells[0].text for r in doc.tables[0].rows],
+                             ["学院系别", "专业名称", "学生姓名", "学生学号", "任课教师"])
             self.assertNotIn("放置", text)
             self.assertNotIn("校徽", text)
             self.assertNotIn("《XXXX》", text)

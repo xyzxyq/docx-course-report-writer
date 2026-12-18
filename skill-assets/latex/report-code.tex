@@ -1,0 +1,32 @@
+% Native, selectable listings for ctexrep. No shell escape or external lexer.
+\usepackage{fvextra,needspace,tcolorbox}
+\tcbuselibrary{breakable,skins}
+\newcounter{reportcode}[chapter]
+\renewcommand{\thereportcode}{\thechapter.\arabic{reportcode}}
+\newcommand{\ReportCodeStart}[3]{%
+  \par\Needspace{6\baselineskip}%
+  \refstepcounter{reportcode}\if\relax\detokenize{#3}\relax\else\label{#3}\fi%
+  \noindent{\heiti 代码\,\thereportcode\quad #1}\hfill
+    {\sffamily\small\color{black!70}#2}\par\nobreak
+  \begin{tcolorbox}[enhanced,breakable,sharp corners,boxrule=0pt,
+    frame hidden,colback=black!2,boxsep=0pt,left=12mm,right=3mm,top=6pt,bottom=6pt,
+    before skip=3pt,after skip=7pt,
+    borderline north={.75pt}{0pt}{black!80},
+    borderline south={.5pt}{0pt}{black!60},
+    overlay={\draw[black!22,line width=.45pt]
+      ([xshift=9mm]frame.north west) -- ([xshift=9mm]frame.south west);}]
+  \renewcommand{\theFancyVerbLine}{\sffamily\fontsize{8}{10}\selectfont
+    \color{black!60}\arabic{FancyVerbLine}}%
+  \setlength{\parskip}{0pt}\setlength{\topsep}{0pt}%
+  \fvset{fontsize=\fontsize{9.5}{14}\selectfont,baselinestretch=1,
+    numbers=left,numbersep=5.8mm,firstnumber=1,numberblanklines=true,
+    xleftmargin=0pt,tabsize=4,obeytabs=true,breaklines=true,
+    breakanywhere=true,breakanywheresymbolpre={},breakautoindent=true,breakindent=1em,
+    breaksymbolleft={},breaksymbolright={},formatcom=\color{black!92}}%
+}
+\newenvironment{ReportCode}[3][]{%
+  \VerbatimEnvironment
+  \ReportCodeStart{#2}{#3}{#1}\begin{Verbatim}%
+}{\end{Verbatim}\end{tcolorbox}}
+\newcommand{\ReportCodeFile}[4][]{%
+  \ReportCodeStart{#2}{#3}{#1}\VerbatimInput{#4}\end{tcolorbox}}

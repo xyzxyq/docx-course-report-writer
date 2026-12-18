@@ -1,6 +1,6 @@
 # Sample Report Fixture
 
-This folder contains the source inputs used to generate the checked sample artifacts in `docs/`.
+This project report explains interval overlap using an aligned timeline. Run `python examples/sample-report/booking.py` to verify the seven independent cases. The example uses fictional test inputs. Install python-docx and PyMuPDF for the DOCX build. [Editable PPTX](assets/intervals.pptx) is the source for the [inserted vector PDF](assets/intervals.pdf). The [initial design](assets/intervals-reference.tex) can be rendered independently with `xelatex intervals-reference.tex`. Export an edited slide as a single-page PDF before rebuilding the DOCX. Compare the actual rendered page at insertion size.
 
 ## Build
 
@@ -11,7 +11,6 @@ New-Item -ItemType Directory -Force output
 
 python scripts\build_report.py `
   --draft examples\sample-report\report-draft.md `
-  --refs examples\sample-report\references.md `
   --output output\sample-report.docx `
   --root examples\sample-report
 ```
@@ -25,7 +24,7 @@ python scripts\qa_docx_report.py `
   --docx output\sample-report.docx `
   --require-toc `
   --min-images 1 `
-  --min-tables 2 `
+  --min-tables 1 `
   --min-heading1 1 `
   --stale-term '100%' `
   --stale-term '100.0%' `
@@ -44,4 +43,4 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -UseAsciiTemp
 ```
 
-The committed `docs/sample-report.docx`, `docs/sample-report.pdf`, and rendered page PNGs were produced from this fixture during the release audit.
+The sample uses only project evidence. Its bibliography is omitted. The empty `references.md` keeps older build commands working. Use `{{REFERENCES}}` and `--refs` together only for cited external works. The checked copy in `docs/` uses sample metadata and the LibreOffice preview workflow.

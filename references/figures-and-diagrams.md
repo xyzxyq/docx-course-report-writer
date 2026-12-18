@@ -1,40 +1,41 @@
 # Figures And Diagrams
 
-Review terminology below refers to the reviewer selected under `multi-agent-workflow.md`. Follow SKILL.md: one full review and a shared two-round repair budget.
+Review terminology below refers to the reviewer selected under `multi-agent-workflow.md`. Follow SKILL.md: one full review and the shared stopping criteria.
 
-## Start With Figure Role, Not Figure Count
+## 主动识别并完成配图
 
-Prefer adding a figure when the report needs to explain:
+写提纲时逐节寻找最难用文字理解的关系，直接规划成图。复用现有图像记录，每张只记“段落与问题 → 证据 → 图形 → 预期读法”。用户无需提供图单或指定绘制位置。按需完成绘图、渲染及正文插入，不能以提示词、图位占位符、待画清单或附件代替成品。
 
-- a multi-step workflow
-- a method pipeline
-- a system structure
-- a concept-to-implementation mapping
-- a comparison that is hard to follow in prose
-- a required result or deliverable that must be visible in the report
+| 读者在问什么 | 优先画什么 | 插入位置 |
+|---|---|---|
+| 请求经过哪些服务，状态在哪里改变 | 从实际接口与调用关系画组件图，必要时单独画失败支路 | 系统设计总述之后、分模块展开之前 |
+| 什么条件会触发拒绝或重试 | 同轴时间区间、状态迁移或小型决策树，只选一种最直观的表达 | 提出规则之后、解释边界条件之前 |
+| 实验组只改变了什么 | 对齐共同条件，凸显单一差异。真实分组与控制方式来自记录 | 实验设计段之后、报告结果之前 |
+| 变化有多大，何时开始偏离 | 从已核实数据绘制对应曲线、分布或差值图，标清单位和范围 | 首次讨论该结果附近，与解释同页优先 |
+| 文献间的方法有何不同 | 按已读文献对照概念关系，明确哪些是作者的归纳 | 第一次引出比较维度后 |
 
-Do not add figures only to make the report look busy.
+**按信息需求画图**。完整技术报告含可核实的关键结构、过程、空间关系或数据趋势时，必须主动制作或选用相应插图。若全篇无图，交付前回看可视化机会，能改善理解就补画。纯文字要求、限定范围的修订或确无适合内容时尊重原约束。没有实测数据就画有依据的结构或机制，不能编造趋势。内容简单时一张清楚的图足够。总图数与 AI 专项数量分别核对。
 
-## Figure Role Categories
+**插图位置与表达**。先写一句读者应观察的关系并引图号，再放图和正式图题，随后解释关键差异与适用条件。不要复述所有标签。用同一术语串起段落、图和图题。自动浮动后检查阅读顺序、图题同页、跨页留白与编号。除非任务要求，不将关键图集中堆在文末。
 
-- `evidence`: real outputs, results, measurements, screenshots, or required proof
-- `explanatory`: workflows, structures, processes, method blocks, relationship maps
-- `concept-enhancement`: chapter-opening orientation, high-level contrast, abstract intuition
+**实际尺寸复查**。先缩至正文宽度，遮住图题，检查读者能否辨认主要对象、方向或关键差异。行文为中文时优先中文短标签，保留必要缩写。默认以接近图题的字号设计，缩放后以约 9–10.5 pt 为起点。优先直接标注，减少图例和折返箭头。每条连接线有可见起点、终点与唯一路径。无法一眼追踪就换构图、分组或删去次要层次，禁止继续缩小文字。查灰度、中文字形、边距与边界，任何悬空箭头、遮挡、错连、乱码都要修复并重新插入。
 
-These roles are not interchangeable.
+示例见[预约时段的边界判定](../examples/sample-report/report-draft.md)。比较时段是否重合，用对齐的时间轴让读者直接看出交集，避免把几种情况挤进一张流程图。
 
-## Priority Matrix
+## 先判断画法
 
-Choose the production method by what the figure must do:
+把“最难解释的关系、哪项必须准确、采用的画法”合在原有记录的一行。先检查直接绘制能否完整表达，不能仅根据“学术、复杂、矢量、好看”等字眼决定生图。选择可准确表达、方便改动且代价低的办法。
 
-- real result, chart, or proof -> local experiment output
-- rigorous flow, structure, or pipeline -> a suitable deterministic diagram tool
-- authoritative method illustration -> paper figure crop
-- interface context -> screenshot
-- abstract orientation or concept reinforcement -> AI-generated image may be appropriate
-- empty-looking page only -> do not add a figure
+| 不能丢失的内容 | 首选做法 | 容易选错的例子 |
+|---|---|---|
+| 实验、实物、界面或特定设备的真实外形 | 原数据绘图，核实的原图、截图、实拍或 CAD | 缺失实测记录时生图补证据 |
+| 距离、角度、比例、公式或精确边界 | LaTeX 优先 TikZ，计算图由程序输出，标注跟随坐标 | 两个矩形和一条绕行折线先生成再描摹，近似轮廓改变了间隙 |
+| 模块、时序、层级、少数图元组成的对照 | PPTX 原生图元和连接符、TikZ、SVG 或数据驱动布局 | 流程框很多时应拆图或分组，堆叠的复杂度不构成生图理由 |
+| 需要理解异形部件、曲面、空间遮挡或内部层次，且目的为概念说明 | 有合适原图先复用。在授权下用内置生图，按矢量选择复现 | 将概念剖面当成某台设备的真实装配图 |
 
-For deterministic diagrams, choose TikZ, SVG, Mermaid or another suitable reproducible tool based on the figure and available runtime. Python is appropriate for data plots and computed graphics. TikZ is optional; no mandatory minimum applies, and a Typst/DOCX report need not install TeX solely to create a figure.
+**同篇可以混用。** [机器人实测](../examples/robot-path-report/README.md)中，读者需要辨认雷达、控制板和轮组的遮挡关系，用概念剖视图。换成“圆盘能否通过货架”这个问题，形状、尺寸和临界相切都已知，直接按坐标绘图。复杂底图上的数值、公式或测量标记由可核验数据生成，和概念图分开排，避免让模型猜。
+
+初问时主动建议合适的图种与数量。已启用 AI 也要逐图判断。按需授权只画足以解释问题的图。数量固定时先在全文找真正需要形态表达的问题，无法满足就提出具体调整并等待该项答复，同时完成独立部分。用户点名要求工具试验时遵从并交代适用边界。没有必要为 DOCX 或 Typst 的简单插图安装 TeX。
 
 ## Data Plot Semantics
 
@@ -73,100 +74,15 @@ For highlighted experiment results:
 
 ## When AI Image Generation Is Appropriate
 
-Use the combined clickable intake in `intake-and-run-record.md`. Reuse explicit answers. If AI is disabled, no count question is needed. If enabled, obtain a positive final insertion count and ask whether to reconstruct the AI illustration as editable PPT objects before generation; record failed attempts separately. Do not treat silence as permission or as off. For nontrivial creation reports with AI enabled, insert academically useful conceptual/explanatory art within the agreed count; never replace experimental evidence.
+Use [intake](intake-and-run-record.md). Only for suitable subjects with explicit opt-in, a count choice and a vector choice, load [AI prompting](ai-image-prompting.md) and use the available image tool. Pick a concrete mechanism or comparison grounded in a report paragraph. Plan once in the figure ledger. Real data, interface captures and school logos remain separate.
 
-After explicit AI enablement/count, load `references/ai-image-prompting.md` once and reuse it. Use the available image-generation tool/skill under its current instructions; do not assume a machine-specific skill path or credential requirement. Follow SKILL.md's shared repair budget; this figure guidance does not create an additional agent or revision loop.
-
-For selected PPT reconstruction, follow [ppt-figure-reconstruction.md](ppt-figure-reconstruction.md); the AI image is a reference, while final semantic objects are rebuilt and checked in PPT. The direct-raster one-pass rules below do not prohibit this route.
-
-Use AI image generation only when:
-
-- the figure materially improves reader understanding
-- the figure is not required to serve as formal evidence
-- a raster illustration or a composition reference for requested PPT reconstruction provides a benefit over direct diagram authoring
-
-Good use cases:
-
-- chapter-opening concept figure
-- architecture-like overview figure when a literal box diagram is too dry
-- comparison-oriented concept graphic
-- abstract system relation or feature-space intuition
-
-Bad use cases:
-
-- replacing required result curves
-- replacing real data plots
-- pretending a generated image is experimental proof
-- adding decorative filler just because the page looks empty
-- satisfying the requested image count with generic, sparse, stock-like concept art
-
-## AI Figure Requirements
-
-Before generating an AI figure, record:
-
-- the full prompt card from `references/ai-image-prompting.md`
-- figure role
-- prompt summary
-- the specific knowledge point being explained
-- the named modules that must appear
-- the directional relationships between modules
-- the label, arrow, legend, and layer plan
-- the semantic function of each decorative element
-- why AI is the right medium
-- why experiment output / TikZ / screenshot / paper crop was not chosen instead
-- allowed text, numbers, names, labels, and symbols
-- forbidden text, wrong examples, hallucination risks, and source facts that must not appear
-- a one-paragraph drawing plan covering layout, visual hierarchy, and where factual labels will appear
-- rejection criteria, including what counts as too empty, too generic, or insufficiently related to the report section
-
-For direct raster insertion (PPT reconstruction uses its own final-object checks), ensure:
-
-- it is labeled as `概念图`, `示意图`, or `概念架构图`
-- it has a formal chapter-scoped caption in the report body, such as `图2.1 概念图：从早期网络到现代基础模型的架构演化`
-- it is visually restrained
-- it contains no accidental text or watermark
-- nearby prose explains what it helps the reader understand
-- all visible text and numbers match the drawing spec exactly
-- architecture, schematic, flowchart, pipeline, and model-structure figures have readable final labels, arrows, and legends directly in the generated image
-- no unrelated school, company, logo, license plate, UI text, fake metric, or model name appears
-- the figure has enough purposeful visual density for a course report; mostly empty backgrounds and vague glowing networks fail
-- the figure explains the intended knowledge point through modules, arrows, grouping, labels, and legend rather than only through atmosphere
-- the Critic records accepted/rejected iteration notes, not only the final image path
-
-For direct raster insertion, if accurate text is important, use one of these patterns:
-
-1. Keep the AI text whitelist short and require the text-to-image model to render the final labels directly.
-2. If the generated text is wrong, regenerate with fewer labels or simpler wording.
-3. If repeated generations fail, reject the AI figure and use TikZ/self-drawn/vector output as a separate non-AI figure. Do not repair the AI image by adding labels after generation.
-
-## Recommended Source Choices
-
-- Self-drawn:
-  - workflows
-  - pipelines
-  - route maps
-  - architecture skeletons
-  - summary structures
-- Paper figure crop:
-  - authoritative method overview
-  - important comparison figure the report directly analyzes
-- Local experiment output:
-  - intermediate evidence
-  - final results
-  - charts
-  - overlays
-  - montages
-- Screenshot:
-  - interface or page context, cropped tightly and deliberately
-- AI-generated image:
-  - concept-enhancement
-  - some explanatory visuals where illustration is more effective than formal diagramming
+For direct insertion use the accepted, fully labelled raster without overlays. For requested vectors generate first, then [reconstruct and compare](ppt-figure-reconstruction.md). Include a single chapter-numbered caption in the report identifying conceptual artwork as a schematic. Check for hallucinated labels, directions, values and logos at insertion size. Respect fixed counts or report actual use under delegated selection. Do not silently substitute other artwork.
 
 ## Captions And Provenance Placement
 
 Every image inserted into the final report needs a formal figure caption immediately below the image. Use chapter-scoped numbering: `图<chapter>.<index> 标题`. Reset the second number when the chapter changes, and keep captions consistent with the chapter number after heading renumbering.
 
-Do not place raw provenance lines such as `图片来源：Codex image tool 生成；AI-generated, non-evidence...` below figures in the report body by default. They make the report look like a draft and compete with the formal caption. Put source/provenance details in `image-attributions.md`, the figure ledger, or the references/evidence prose. Only render visible source lines when the user, template, publisher, or assignment explicitly requires them.
+Do not place raw provenance lines such as `图片来源：Codex image tool 生成；AI-generated, non-evidence...` below figures in the report body by default. They make the report look like a draft and compete with the formal caption. Put source/provenance details in `image-attributions.md`, or the figure ledger. Only render visible source lines when the user, template, publisher, or assignment explicitly requires them.
 
 Also keep production-process claims out of report-visible content. A figure, caption, nearby paragraph, or table cell should not explain itself by naming source encoding, drawing languages, compilers, rendering engines, image-generation tools, prompt mechanics, screenshot scripts, or QA scripts. Those details are useful engineering evidence, but they belong in the run record, figure ledger, source comments, or attribution sidecar. The report-visible page should explain the subject matter, not the toolchain used to create the page.
 
@@ -185,7 +101,7 @@ If TikZ is used:
 
 1. Keep the `.tex` source.
 2. Render to `.pdf`.
-3. Convert to a DOCX-friendly format such as `.png`.
+3. Preserve vector PDF for LaTeX. For DOCX use the builder’s PDF/SVG route. For Typst use a compatible vector export. Verify vector preservation when required.
 4. Inspect the rendered image before insertion.
 5. Inspect the final PDF after insertion.
 

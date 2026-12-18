@@ -186,7 +186,7 @@ When converting a LaTeX course report into a template DOCX:
 
 1. Inspect custom macros and environments before conversion.
 2. Map custom chapter/section/cite/ref/equation macros into a stable intermediate representation.
-3. Convert PDF figures into DOCX-friendly PNGs only after confirming the referenced files exist.
+3. Use the DOCX builder’s PDF/SVG route to preserve vectors. Verify the final export. Use PNG only for permitted raster outputs.
 4. Preserve the Word template's cover, page setup, heading styles, and automatic TOC field.
 5. Remove sample body text, sample TOC entries, and previous report media.
 6. Update Word fields and export PDF for visual QA.

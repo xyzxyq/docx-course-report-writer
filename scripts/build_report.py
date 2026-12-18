@@ -14,6 +14,7 @@ from docx.enum.section import WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -22,7 +23,6 @@ from docx.shared import Cm, Pt, RGBColor
 SOURCE_PREFIX = "图片来源："
 WIDTH_PREFIX = "图片宽度："
 DEFAULT_TEMPLATE_PATH = Path(__file__).resolve().parents[1] / "skill-assets" / "default-course-report-template.docx"
-DEFAULT_COVER_PARAGRAPHS = 11
 TOC_RIGHT_TAB_CM = 15.35
 CITATION_PATTERN = re.compile(r"\[(?:\d+(?:\s*[-,，]\s*\d+)*)\]")
 CHAPTER_NUMERALS = {
@@ -92,6 +92,7 @@ def ensure_heading_styles(doc: Document) -> None:
             style = doc.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
             style.base_style = doc.styles["Normal"]
         set_style_font(style, east_asia="黑体", size=size, bold=True)
+        style.paragraph_format.line_spacing = 1.2
         ppr = style._element.get_or_add_pPr()
         outline = ppr.find(qn("w:outlineLvl"))
         if outline is None:
@@ -160,10 +161,14 @@ def configure_document(doc: Document, preserve_template_formatting: bool = False
         return
 
     for section in doc.sections:
+        # Old template grids round line heights up, sometimes to twice the target.
+        for grid in section._sectPr.findall(qn("w:docGrid")):
+            section._sectPr.remove(grid)
+        section.page_width, section.page_height = Cm(21), Cm(29.7)
         section.top_margin = Cm(2.54)
         section.bottom_margin = Cm(2.54)
-        section.left_margin = Cm(3.0)
-        section.right_margin = Cm(2.6)
+        section.left_margin = Cm(2.54)
+        section.right_margin = Cm(2.54)
 
     normal = doc.styles["Normal"]
     normal.font.name = "Times New Roman"
@@ -179,8 +184,13 @@ def parse_markdown_table(lines: list[str], start: int) -> tuple[list[str], list[
     while i < len(lines) and lines[i].strip().startswith("|"):
         rows.append(lines[i].strip())
         i += 1
-    header = [c.strip() for c in rows[0].strip("|").split("|")]
-    body = [[c.strip() for c in row.strip("|").split("|")] for row in rows[2:]]
+    # Remove just the outer delimiters. Adjacent pipes can denote empty cells.
+    cells = [[c.strip() for c in row.removeprefix("|").removesuffix("|").split("|")] for row in rows]
+    header, body = cells[0], cells[2:]
+    if len(cells) < 2 or not all(re.fullmatch(r":?-+:?", c) for c in cells[1]):
+        raise ValueError(f"Missing Markdown table separator after line {start + 1}")
+    if any(len(row) != len(header) for row in cells[1:]):
+        raise ValueError(f"Inconsistent table columns at line {start + 1}")
     return header, body, i
 
 
@@ -218,9 +228,13 @@ def parse_tokens(text: str) -> list[tuple[str, Any]]:
             while i < len(lines) and not lines[i].strip().startswith("```"):
                 code_lines.append(lines[i].rstrip("\n"))
                 i += 1
-            if i < len(lines):
-                i += 1
-            tokens.append(("code", {"language": language, "text": "\n".join(code_lines)}))
+            if i == len(lines):
+                raise ValueError("Missing closing code fence")
+            i += 1
+            caption = ""
+            if tokens and tokens[-1][0] == "p" and tokens[-1][1].startswith("代码题："):
+                caption = tokens.pop()[1].removeprefix("代码题：").strip()
+            tokens.append(("code", {"language": language, "caption": caption, "text": "\n".join(code_lines)}))
             continue
 
         if stripped.startswith("# "):
@@ -262,7 +276,10 @@ def parse_tokens(text: str) -> list[tuple[str, Any]]:
 
         if stripped.startswith("|"):
             header, body, i = parse_markdown_table(lines, i)
-            tokens.append(("table", {"header": header, "rows": body}))
+            caption = ""
+            if tokens and tokens[-1][0] == "p" and tokens[-1][1].startswith("表题："):
+                caption = tokens.pop()[1][3:].strip()
+            tokens.append(("table", {"header": header, "rows": body, "caption": caption}))
             continue
 
         block = [stripped]
@@ -272,7 +289,7 @@ def parse_tokens(text: str) -> list[tuple[str, Any]]:
             if not nxt:
                 i += 1
                 break
-            if nxt.startswith(("# ", "## ", "### ", "![", "|", "```")) or nxt in {"{{REFERENCES}}", "{{PAGEBREAK}}"}:
+            if nxt.startswith(("表题：", "代码题：", "# ", "## ", "### ", "![", "|", "```")) or nxt in {"{{REFERENCES}}", "{{PAGEBREAK}}"}:
                 break
             block.append(nxt)
             i += 1
@@ -332,14 +349,19 @@ def looks_like_body_start(text: str) -> bool:
 def make_toc_field_paragraph(doc: Document):
     paragraph = doc.add_paragraph()
     paragraph.paragraph_format.space_after = Pt(8)
-    fld = OxmlElement("w:fldSimple")
-    fld.set(qn("w:instr"), 'TOC \\o "1-3" \\h \\z \\u')
-    run_el = OxmlElement("w:r")
-    text_el = OxmlElement("w:t")
-    text_el.text = "目录将在 Word 中更新。"
-    run_el.append(text_el)
-    fld.append(run_el)
-    paragraph._p.append(fld)
+    # A TOC spans paragraphs. Use a complex field and request refresh on open.
+    for kind in ("begin", "separate", "end"):
+        field = OxmlElement("w:fldChar")
+        field.set(qn("w:fldCharType"), kind)
+        paragraph.add_run()._r.append(field)
+        if kind == "begin":
+            field.set(qn("w:dirty"), "true")
+            instruction = OxmlElement("w:instrText")
+            instruction.set(qn("xml:space"), "preserve")
+            instruction.text = ' TOC \\o "1-3" \\h \\z \\u '
+            paragraph.add_run()._r.append(instruction)
+        elif kind == "separate":
+            paragraph.add_run("目录将在 Word 中更新。")
     return paragraph._p
 
 
@@ -675,7 +697,7 @@ class HeadingNumbering:
             return "参考文献"
 
         stripped = re.sub(
-            r"^(第[一二三四五六七八九十]+章\s*|\d+(?:\.\d+){0,2}\s*)",
+            r"^(第[一二三四五六七八九十]+章\s*|\d+(?:\.\d+){0,2}(?:[.、．]\s*|\s+))",
             "",
             text.strip(),
         )
@@ -710,16 +732,7 @@ def add_toc_field(doc: Document) -> None:
     run = title.add_run("目 录")
     set_run_font(run, east_asia="黑体", size=18, bold=True)
 
-    paragraph = doc.add_paragraph()
-    paragraph.paragraph_format.space_after = Pt(8)
-    fld = OxmlElement("w:fldSimple")
-    fld.set(qn("w:instr"), 'TOC \\o "1-3" \\h \\z \\u')
-    run_el = OxmlElement("w:r")
-    text_el = OxmlElement("w:t")
-    text_el.text = "目录将在 Word 中更新。"
-    run_el.append(text_el)
-    fld.append(run_el)
-    paragraph._p.append(fld)
+    make_toc_field_paragraph(doc)
 
 
 def infer_report_title(draft_text: str, output: Path, explicit_title: str = "") -> str:
@@ -740,65 +753,64 @@ def current_date_text() -> str:
 
 
 def populate_default_cover(doc: Document, args: argparse.Namespace, report_title: str) -> None:
-    values = [
-        "",
-        "",
-        f"《{args.course.strip() or '课程名称'}》",
-        "课程报告",
-        f"报告题目    {report_title}",
-        f"学院系别    {args.college.strip() or '________________________________'}",
-        f"专业名称    {args.major.strip() or '________________________________'}",
-        f"学生姓名    {args.student_name.strip() or '________________________________'}",
-        f"学生学号    {args.student_id.strip() or '________________________________'}",
-        f"任课教师    {args.teacher.strip() or '________________________________'}",
-        args.date.strip() or current_date_text(),
-        "",
-        "",
-        "",
-        "",
-        "",
-    ]
-
-    for index, text in enumerate(values):
-        if index >= len(doc.paragraphs):
-            break
-        paragraph = doc.paragraphs[index]
-        paragraph.text = ""
+    """Compose a fresh cover using the built-in styles, without legacy spacer paragraphs."""
+    def line(text, size, before, after=0, *, heading=False):
+        paragraph = doc.add_paragraph()
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        paragraph.paragraph_format.space_before = Pt(0)
-        paragraph.paragraph_format.space_after = Pt(0)
-        paragraph.paragraph_format.line_spacing = 1.0
-        paragraph.paragraph_format.first_line_indent = Pt(0)
-        if index == 0:
-            paragraph.paragraph_format.space_after = Pt(96)
-        elif index == 2:
-            paragraph.paragraph_format.space_after = Pt(16)
-        elif index == 3:
-            paragraph.paragraph_format.space_after = Pt(36)
-        elif index == 4:
-            paragraph.paragraph_format.space_after = Pt(34)
-        elif 5 <= index <= 9:
-            paragraph.paragraph_format.space_after = Pt(27)
-        elif index == 10:
-            paragraph.paragraph_format.space_before = Pt(48)
-            paragraph.paragraph_format.space_after = Pt(0)
-        elif 11 <= index <= 14:
-            paragraph.paragraph_format.space_after = Pt(0)
-        elif index == 15:
-            paragraph.paragraph_format.space_after = Pt(0)
-        run = paragraph.add_run(text)
-        if index == 2:
-            set_run_font(run, east_asia="黑体", size=18, bold=True)
-        elif index == 3:
-            set_run_font(run, east_asia="黑体", size=22, bold=True)
-        elif index == 4:
-            set_run_font(run, east_asia="宋体", size=13)
-        elif 5 <= index <= 9:
-            set_run_font(run, east_asia="宋体", size=12)
-        elif index == 10:
-            set_run_font(run, east_asia="宋体", size=12)
-        else:
-            set_run_font(run, east_asia="宋体", size=1 if not text else 12)
+        fmt = paragraph.paragraph_format
+        fmt.first_line_indent = Pt(0)
+        fmt.space_before, fmt.space_after = Pt(before), Pt(after)
+        fmt.line_spacing = Pt(size * 1.55)
+        set_run_font(paragraph.add_run(text), east_asia="黑体" if heading else "宋体",
+                     size=size, bold=heading and size > 18)
+
+    if args.school_logo:
+        logo = doc.add_paragraph()
+        logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        logo.paragraph_format.space_after = Pt(0)
+        picture = logo.add_run().add_picture(str(args.school_logo))
+        scale = min(Cm(6) / picture.width, Cm(2) / picture.height)
+        picture.width, picture.height = round(picture.width * scale), round(picture.height * scale)
+        picture._inline.docPr.set("descr", "校徽")
+    line(f"《{args.course.strip() or '课程名称'}》", 26, 16 if args.school_logo else 66, heading=True)
+    line("课程报告", 18, 18, heading=True)
+    if "\n" not in report_title:
+        report_title = report_title.replace("——", "\n——", 1)
+    line(report_title, 16, 36, 78, heading=True)
+
+    fields = [
+        ("学院系别", args.college), ("专业名称", args.major),
+        ("学生姓名", args.student_name), ("学生学号", args.student_id),
+        ("任课教师", args.teacher),
+    ]
+    table = doc.add_table(rows=len(fields), cols=2)
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+    caption = OxmlElement("w:tblCaption")
+    caption.set(qn("w:val"), "ReportCoverMetadata")
+    table._tbl.tblPr.append(caption)
+    for col, width in zip(table.columns, (Cm(2.4), Cm(9.4))):
+        col.width = width
+        for cell in col.cells:
+            cell.width = width
+    for row, (label, value) in zip(table.rows, fields):
+        row.height = Cm(1.35)  # Minimum only. Long values may wrap.
+        for cell, text in zip(row.cells, (label, value.strip())):
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.BOTTOM
+            paragraph = cell.paragraphs[0]
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            fmt = paragraph.paragraph_format
+            fmt.first_line_indent = Pt(0)
+            fmt.space_before, fmt.space_after = Pt(2), Pt(4)
+            fmt.line_spacing = Pt(20)
+            set_run_font(paragraph.add_run(text), size=13)
+        borders = OxmlElement("w:tcBorders")
+        bottom = OxmlElement("w:bottom")
+        bottom.set(qn("w:val"), "single")
+        bottom.set(qn("w:sz"), "4")
+        borders.append(bottom)
+        row.cells[1]._tc.get_or_add_tcPr().append(borders)
+    line(args.date.strip() or current_date_text(), 12, 99)
 
 
 def formal_figure_caption(raw_caption: str, chapter: int, figure_index: int) -> str:
@@ -818,6 +830,8 @@ def add_figure(
     paragraph = doc.add_paragraph()
     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
     paragraph.paragraph_format.space_before = Pt(6)
+    paragraph.paragraph_format.keep_with_next = True
+    paragraph.paragraph_format.line_spacing = 1.0
     run = paragraph.add_run()
     width = Cm(float(payload.get("width_cm", 13.8)))
     if fig_path.suffix.lower() in {".pdf", ".svg"}:
@@ -830,6 +844,7 @@ def add_figure(
 
     caption_para = doc.add_paragraph()
     caption_para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    caption_para.paragraph_format.keep_together = True
     caption_para.paragraph_format.space_after = Pt(6)
     run = caption_para.add_run(caption_text)
     set_run_font(run, size=10.5)
@@ -843,61 +858,134 @@ def add_figure(
         set_run_font(run, size=9.5, color=(90, 90, 90))
 
 
-def add_table(doc: Document, payload: dict[str, Any]) -> None:
-    rows = payload["rows"]
-    header = payload["header"]
-    table = doc.add_table(rows=len(rows) + 1, cols=len(header))
-    table.style = "Table Grid"
+def table_rule(parent, edge: str, eighths: int) -> None:
+    rule = OxmlElement("w:" + edge)
+    rule.set(qn("w:val"), "single" if eighths else "nil")
+    if eighths:
+        rule.set(qn("w:sz"), str(eighths))
+        rule.set(qn("w:color"), "000000")
+    parent.append(rule)
+
+
+def add_table(doc: Document, payload: dict[str, Any], *, grid: bool = False) -> None:
+    if payload.get("caption"):
+        title = doc.add_paragraph()
+        title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        title.paragraph_format.keep_with_next = True
+        title.paragraph_format.space_before = Pt(12)
+        title.paragraph_format.space_after = Pt(6)
+        set_run_font(title.add_run(payload["caption"]), size=10.5, color=(0, 0, 0))
+
+    data = [payload["header"], *payload["rows"]]
+    table = doc.add_table(rows=len(data), cols=len(data[0]))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-
-    for col, text in enumerate(header):
-        cell = table.cell(0, col)
-        cell.text = ""
-        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-        set_cell_shading(cell, "D9EAF7")
-        p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(text)
-        set_run_font(run, size=10.5, bold=True)
-
-    for row_i, row in enumerate(rows, start=1):
-        for col, text in enumerate(row):
-            cell = table.cell(row_i, col)
-            cell.text = ""
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        weight = 12 if edge in ("top", "bottom") else (4 if grid else 0)
+        table_rule(borders, edge, weight)
+    table._tbl.tblPr.insert_element_before(borders, "w:shd", "w:tblLayout", "w:tblLook")
+    for index, (row, values) in enumerate(zip(table.rows, data)):
+        if index == 0:
+            row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+        for cell, text in zip(row.cells, values):
+            if index == 0 and len(data) > 1:
+                header_border = OxmlElement("w:tcBorders")
+                table_rule(header_border, "bottom", 6)
+                cell._tc.get_or_add_tcPr().append(header_border)
             cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-            p = cell.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if len(str(text)) <= 18 else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(str(text))
-            set_run_font(run, size=10.0)
+            para = cell.paragraphs[0]
+            para.alignment = WD_ALIGN_PARAGRAPH.LEFT if index and len(text) > 18 else WD_ALIGN_PARAGRAPH.CENTER
+            fmt = para.paragraph_format
+            fmt.first_line_indent = Pt(0)
+            fmt.space_before, fmt.space_after = Pt(4), Pt(4)
+            fmt.line_spacing = 1.15
+            fmt.keep_with_next = index == 0
+            set_run_font(para.add_run(text), size=10.5, bold=index == 0, color=(0, 0, 0))
+    doc.add_paragraph().paragraph_format.line_spacing = Pt(5)
 
-    doc.add_paragraph()
 
+def add_code_block(doc: Document, payload: dict[str, str], number: str) -> None:
+    """Editable code. Each source line owns one gutter cell, including blank lines."""
+    section = doc.sections[-1]
+    width = section.page_width - section.left_margin - section.right_margin
+    title = doc.add_paragraph()
+    fmt = title.paragraph_format
+    fmt.keep_with_next = fmt.keep_together = True
+    fmt.first_line_indent = Pt(0)
+    fmt.space_before, fmt.space_after = Pt(7), Pt(4)
+    fmt.tab_stops.add_tab_stop(width, WD_TAB_ALIGNMENT.RIGHT)
+    title.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    set_run_font(title.add_run(f"代码 {number}"), east_asia="黑体", bold=True)
+    if payload["caption"]:
+        set_run_font(title.add_run("　" + payload["caption"]), east_asia="黑体")
+    lang = payload["language"].split(maxsplit=1)
+    if lang:
+        name = {"python": "Python", "py": "Python", "cpp": "C++", "js": "JavaScript",
+                "sql": "SQL", "java": "Java", "bash": "Bash"}.get(lang[0].lower(), lang[0])
+        set_run_font(title.add_run("\t" + name), latin="Times New Roman", size=9, color=(75, 75, 75))
 
-def add_code_block(doc: Document, payload: dict[str, str]) -> None:
-    table = doc.add_table(rows=1, cols=1)
+    lines = payload["text"].split("\n")
+    table = doc.add_table(rows=0, cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    cell = table.cell(0, 0)
-    cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
-    set_cell_shading(cell, "F5F5F5")
-    cell.text = ""
-    paragraph = cell.paragraphs[0]
-    paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    paragraph.paragraph_format.space_before = Pt(4)
-    paragraph.paragraph_format.space_after = Pt(4)
-    run = paragraph.add_run(payload["text"])
-    set_run_font(run, east_asia="宋体", latin="Consolas", size=9.5)
-    doc.add_paragraph()
+    table.autofit = False
+    gutter = Cm(0.9 if len(lines) < 100 else 1.2)
+    table.columns[0].width, table.columns[1].width = gutter, width - gutter
+    props = table._tbl.tblPr
+    caption = OxmlElement("w:tblCaption")
+    caption.set(qn("w:val"), "ReportCodeBlock")
+    props.append(caption)
+    borders = OxmlElement("w:tblBorders")
+    for edge, weight in (("top", 6), ("bottom", 4), ("insideV", 4),
+                         ("left", 0), ("right", 0), ("insideH", 0)):
+        table_rule(borders, edge, weight)
+        borders[-1].set(qn("w:color"), {"top": "333333", "insideV": "C6C6C6"}.get(edge, "666666"))
+    props.insert_element_before(borders, "w:tblLayout")
+    for i, line in enumerate(lines, 1):
+        row = table.add_row()
+        if len(line) < 160:
+            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        for col, cell in enumerate(row.cells):
+            set_cell_shading(cell, "FAFAFA")
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT if col else WD_ALIGN_PARAGRAPH.RIGHT
+            fmt = p.paragraph_format
+            fmt.first_line_indent = fmt.left_indent = fmt.right_indent = Pt(0)
+            fmt.space_before, fmt.space_after = Pt(5 if i == 1 else 0), Pt(5 if i == len(lines) else 0)
+            fmt.line_spacing = Pt(14)
+            fmt.keep_with_next = i < len(lines) and (len(lines) <= 12 or i == 1 or i == len(lines) - 1)
+            if col:
+                run = p.add_run(line.expandtabs(4))
+                set_run_font(run, east_asia="宋体", latin="Courier New", size=9.5, color=(22, 22, 22))
+                run._element.get_or_add_rPr().append(OxmlElement("w:noProof"))
+            else:
+                set_run_font(p.add_run(str(i)), latin="Times New Roman", size=8, color=(102, 102, 102))
+    doc.add_paragraph().paragraph_format.line_spacing = Pt(6)
 
 
-def add_references(doc: Document, refs_path: Path, include_heading: bool = True) -> None:
-    if not refs_path.exists():
-        return
-    if include_heading:
-        doc.add_page_break()
-        add_heading(doc, "参考文献", 1)
-    for line in refs_path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            add_reference_paragraph(doc, line.strip())
+def prepare_references(tokens: list[tuple[str, Any]], refs_path: Path | None) -> list[tuple[str, Any]]:
+    """Resolve the optional bibliography before emitting a page break or heading."""
+    if tokens and tokens[-1][0] == "h1" and is_reference_heading(tokens[-1][1]):
+        tokens = [*tokens, ("references", None)]
+    if ("references", None) not in tokens:
+        return tokens
+    entries = []
+    if refs_path is not None:
+        entries = [line.strip() for line in refs_path.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
+    if not entries and any(kind == "p" and CITATION_PATTERN.search(text) for kind, text in tokens):
+        raise ValueError("正文含引用标记但文献列表为空，请核对外部引文或移除项目文件引用。")
+    result = []
+    for kind, payload in tokens:
+        if kind != "references":
+            result.append((kind, payload))
+            continue
+        if result and result[-1][0] == "h1" and is_reference_heading(result[-1][1]):
+            result.pop()
+        if result and result[-1][0] == "pagebreak":
+            result.pop()
+        if entries:
+            result.extend([("h1", "参考文献"), ("references", entries)])
+    return result
 
 
 def build(args: argparse.Namespace) -> None:
@@ -906,8 +994,19 @@ def build(args: argparse.Namespace) -> None:
     template_path, used_default_template = resolve_template(args)
     user_template = bool(template_path and not used_default_template)
     user_template_status = {"auto_body_start": False, "toc_rebuilt": False, "preserved_opening": False}
+    if args.school_logo and (not used_default_template or args.keep_template_body
+                             or args.preserve_cover_paragraphs or args.drop_template_cover):
+        raise ValueError("--school-logo requires the built-in DOCX cover")
     if template_path:
         doc = Document(str(template_path))
+        if used_default_template:
+            # Avoid copying the bundled template's author, plug-in IDs and obsolete thumbnail.
+            rels = doc.part.package.rels
+            for key, rel in list(rels.items()):
+                if rel.reltype in (RT.CORE_PROPERTIES, RT.CUSTOM_PROPERTIES, RT.EXTENDED_PROPERTIES, RT.THUMBNAIL):
+                    del rels[key]
+            doc.core_properties.title = report_title[:255]
+            doc.core_properties.last_modified_by = ""
         if user_template:
             replace_text_placeholders(doc, template_value_map(args, report_title))
         if args.keep_template_body:
@@ -923,7 +1022,7 @@ def build(args: argparse.Namespace) -> None:
         elif args.preserve_cover_paragraphs > 0:
             preserve_template_opening(doc, args.preserve_cover_paragraphs)
         elif used_default_template and not args.drop_template_cover:
-            preserve_template_opening(doc, DEFAULT_COVER_PARAGRAPHS)
+            clear_document_body(doc)
             populate_default_cover(doc, args, report_title)
         else:
             clear_document_body(doc)
@@ -945,37 +1044,36 @@ def build(args: argparse.Namespace) -> None:
         if should_add_toc:
             add_toc_field(doc)
         start_body_section_at_page_one(doc)
+    elif used_default_template and not (args.drop_template_cover or args.keep_template_body
+                                        or args.preserve_cover_paragraphs):
+        start_body_section_at_page_one(doc)
 
-    tokens = parse_tokens(draft_text)
+    tokens = prepare_references(parse_tokens(draft_text), args.refs)
     numbering = HeadingNumbering()
     current_chapter = 1
     figure_counts: dict[int, int] = {}
-    reference_heading_added = False
+    table_counts: dict[int, int] = {}
+    code_counts: dict[int, int] = {}
     for kind, payload in tokens:
         if kind == "h1":
             text = str(payload)
             if is_reference_heading(text):
                 doc.add_page_break()
                 add_heading(doc, "参考文献", 1)
-                reference_heading_added = True
             else:
                 heading_text = numbering.format(text, 1) if args.number_headings else text
                 current_chapter = numbering.chapter if args.number_headings else max(current_chapter, 1)
                 add_heading(doc, heading_text, 1)
-                reference_heading_added = False
         elif kind == "h2":
             heading_text = numbering.format(str(payload), 2) if args.number_headings else str(payload)
             current_chapter = numbering.chapter if args.number_headings else max(current_chapter, 1)
             add_heading(doc, heading_text, 2)
-            reference_heading_added = False
         elif kind == "h3":
             heading_text = numbering.format(str(payload), 3) if args.number_headings else str(payload)
             current_chapter = numbering.chapter if args.number_headings else max(current_chapter, 1)
             add_heading(doc, heading_text, 3)
-            reference_heading_added = False
         elif kind == "p":
             add_body_paragraph(doc, str(payload))
-            reference_heading_added = False
         elif kind == "figure":
             chapter = max(current_chapter, 1)
             figure_counts[chapter] = figure_counts.get(chapter, 0) + 1
@@ -985,19 +1083,19 @@ def build(args: argparse.Namespace) -> None:
                 else str(payload["caption"])
             )
             add_figure(doc, payload, args.root, caption, include_source_lines=args.include_image_source_lines)
-            reference_heading_added = False
         elif kind == "table":
-            add_table(doc, payload)
-            reference_heading_added = False
+            if payload["caption"]:
+                table_counts[current_chapter] = table_counts.get(current_chapter, 0) + 1
+                payload["caption"] = f"表{current_chapter}.{table_counts[current_chapter]} {payload['caption']}"
+            add_table(doc, payload, grid=args.table_style == "grid")
         elif kind == "code":
-            add_code_block(doc, payload)
-            reference_heading_added = False
+            code_counts[current_chapter] = code_counts.get(current_chapter, 0) + 1
+            add_code_block(doc, payload, f"{current_chapter}.{code_counts[current_chapter]}")
         elif kind == "references":
-            add_references(doc, args.refs, include_heading=not reference_heading_added)
-            reference_heading_added = False
+            for entry in payload:
+                add_reference_paragraph(doc, entry)
         elif kind == "pagebreak":
             doc.add_page_break()
-            reference_heading_added = False
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(args.output))
@@ -1006,7 +1104,7 @@ def build(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a Chinese course-report DOCX.")
     parser.add_argument("--draft", type=Path, required=True)
-    parser.add_argument("--refs", type=Path, required=True)
+    parser.add_argument("--refs", type=Path, help="External bibliography for {{REFERENCES}} when cited")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--template", type=Path)
     parser.add_argument("--no-default-template", action="store_true")
@@ -1027,7 +1125,7 @@ def main() -> None:
     parser.add_argument(
         "--user-template-opening-paragraphs",
         type=int,
-        default=DEFAULT_COVER_PARAGRAPHS,
+        default=11,
         help="Leading paragraphs to preserve for user-provided templates when --drop-template-body is not set.",
     )
     parser.add_argument(
@@ -1037,6 +1135,8 @@ def main() -> None:
     )
     parser.add_argument("--no-toc", action="store_true")
     parser.add_argument("--title", default="", help="Report title used for the default template cover.")
+    parser.add_argument("--table-style", choices=("three-line", "grid"), default="three-line")
+    parser.add_argument("--school-logo", type=Path, help="Verified local PNG or JPEG for built-in cover")
     parser.add_argument("--course", default="", help="Course name used for the default template cover.")
     parser.add_argument("--college", default="", help="College/department used for the default template cover.")
     parser.add_argument("--major", default="", help="Major name used for the default template cover.")

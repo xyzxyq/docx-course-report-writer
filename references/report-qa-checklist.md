@@ -14,6 +14,8 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 
 ### Content And Compliance
 
+- Match the recorded template, format, writing style and school/logo choice to explicit answers. Verify official provenance for any fetched logo. For built-in covers, the course name is larger than 课程报告. Inspect long titles, identity rows and date on one page.
+- Body tables use black rules on white with the numbered title above and no blue shading. Verify caption order and repeated headers on page breaks.
 - Topic matches the assignment.
 - Chapter structure matches the requested report type.
 - Cover metadata and filename match the assignment or are explicitly pending.
@@ -22,9 +24,9 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 - If the task is item-by-item, the report contains visible requirement coverage.
 - Run record exists or equivalent notes are present, including scope lock, AI-image permission/count, fact ledger, figure ledger, and final gates.
 - If citations are used, the run record includes a locked `Reference Metadata Ledger` created before drafting, with verified DOI or canonical URL, metadata source, GB/T 7714-2015 type marker, and intended citation number for every cited source.
-- AI-image intake was answered explicitly; if enabled, count and PPT-reconstruction preference are recorded before figure production. If disabled, those follow-ups are skipped. User silence is not recorded as `off`.
+- AI-image intake was answered explicitly; if enabled, count and explicit vector choice are recorded before figure production. If disabled, those follow-ups are skipped. User silence is not recorded as `off`.
 - No extra workflow/plugin is required. First-use subagent settings, any explicit preference and actual task/review status follow `multi-agent-workflow.md`; an unavailable independent check is reported accurately.
-- Review the actual artifact once, batch blockers and use at most two focused repair rounds as specified in SKILL.md. Small edits require affected-content and downstream layout checks, not a full unrelated audit.
+- Review the actual artifact once, batch blockers and use focused repairs as specified in SKILL.md. Small edits require affected-content and downstream layout checks, not a full unrelated audit.
 - Latest user-approved fact ledger is reflected in the whole artifact: final scores, dataset sizes, model names, filenames, class names, dates, and "final" claims are not stale.
 - Result-heavy reports contain real analysis, not only implementation narrative: plots/tables from real data, interpretation, error causes, limitations, and personal understanding.
 - Claims clearly separate direct model outputs, ensemble outputs, OCR/fusion outputs, probe/debug corrections, and official/final submission results.
@@ -58,7 +60,7 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 - TOC and fields are updated in Word when available.
 - Page numbers and headings remain consistent after the final field update.
 - Cover and TOC pages are front matter and are not counted as body pages. They must not display the body `PAGE` field. The body/chapter section starts on a new Word section with page numbering restarted at 1.
-- `参考文献` starts on a new page and appears as a TOC-relevant section heading.
+- When present, `参考文献` starts on a new page and appears as a TOC-relevant section heading.
 - A static hand-typed TOC is not used when an automatic TOC is expected.
 - The rendered TOC page was inspected after final export. It must not contain only "please update in Word" placeholder text.
 - Later report-script reruns preserve or rebuild the TOC update/export step; fixing the current DOCX by hand is not enough when a generator exists.
@@ -85,6 +87,7 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 - No text is clipped.
 - Body, headings and references have readable separation; an over-dense page fails even without clipping. For Typst, verify actual CJK baseline spacing against the chosen template (default about 17 pt at 10.5 pt body), not just `par.leading` or page count. Compare representative body and reference pages at the same physical size.
 - No caption is isolated from its figure/table.
+- Review [code blocks](code-blocks.md) in the exported report. Check the title, language, visible numbers on source lines only, CJK, full long tokens, page boundaries and matching source.
 - PDF/page text was scanned for obsolete scores, forbidden result claims, LaTeX residue, and stale template phrases.
 - Reference pages were inspected in DOCX/PDF render for GB/T 7714-2015 punctuation/order, hanging indent, bracketed sequence numbers, and reference list typography.
 - Body pages were inspected for superscript bracketed numeric citations; plain body-sized `[1]` citations are blocking.
@@ -112,7 +115,8 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 - Final references are ordered by first citation appearance under sequential numeric GB/T 7714-2015 rules.
 - The reference list uses GB/T 7714-2015 item order, punctuation, reference type marker, DOI/URL treatment, and required access dates for online sources.
 - The reference list typography is checked: sequence number font/size, reference information font/size, line spacing, and hanging indent match the template or the skill default.
-- Every reference-list entry is cited in the body, unless the report explicitly separates "reading references" and records why uncited entries remain.
+- Every bibliography item supports a real citation. Block project files, README entries, private paths, logs, assignment prompts, screenshots and internal audits disguised as publications. Check the [project evidence rules](source-quality.md#project-evidence) against each entry and the final artifact. Run `python scripts/qa_references.py <report.docx|report.pdf>`. Verify uncertain matches manually.
+- With no external citations and no mandatory literature requirement, remove the bibliography, sample references, stray citation numbers, blank page and TOC entry. For mixed lists verify renumbering after removal.
 - Every in-text citation has a corresponding reference-list entry; dangling citation numbers are blocking.
 - Central claims are backed by actual reading, not abstract-level padding.
 - Recent sources are used when the topic requires current information.
@@ -120,7 +124,8 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 
 ### Figures And Tables
 
-- Every figure has a caption.
+- Check visual coverage of the most difficult structures, branches, comparisons and trends. If missing, draw and insert useful figures unless scope or instructions exclude them. An AI opt-out still allows data plots and reproducible diagrams. Reconcile total and AI-only limits separately.
+- Each figure answers one clear question, appears near its first discussion, has an in-text callout, a caption on the same page and an interpretation. Check the printed size. Redraw tiny labels, dangling connectors, decorative filler or crowded crossings. Reject standalone drawing plans, file-only delivery and unfilled figure slots.
 - Every figure has a source line or attribution record.
 - Every figure has a clear role: `evidence`, `explanatory`, or `concept-enhancement`.
 - Image sizes are visually balanced.
@@ -136,15 +141,15 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 - The figure ledger records arrow audit status for every TikZ/self-drawn/process diagram used in the report.
 - The figure ledger records text-layout audit status for every TikZ/self-drawn/process diagram used in the report.
 - AI-generated figures have a pre-generation drawing spec and post-generation text check. Reject figures with unrelated names, fake logos, wrong numbers, or hallucinated labels.
-- If AI-generated figures are used, the report plan/source notes record the user's opt-in and maximum count. If AI images were enabled for a nontrivial creation report, at least one AI-generated conceptual/explanatory figure is inserted unless the assignment or user forbids it.
+- Match fixed AI counts or record actual use for explicit `auto`. Check directly drawn geometry against the source coordinates. Retries, logos, evidence screenshots and data plots do not count. Record any shortfall as unresolved.
 - Report-visible figures, captions, paragraphs, and tables do not contain production-process claims about source encoding, drawing tools, renderers, image models, prompt mechanics, screenshot scripts, or QA scripts. Keep those details in the run record, figure ledger, or attribution sidecar.
 - External screenshots show the intended source content. 403/CAPTCHA/login/error pages are replaced with verifiable metadata cards or source tables.
 - Browser screenshots were inspected for wrong page, blank page, loading state, login wall, 403, CAPTCHA, and error pages.
 - Terminal screenshots include command/result context and remain readable at final DOCX/PDF scale.
 
-### Optional PPT Figure Reconstruction
+### Requested vector reconstruction
 
-Only if selected: confirm editable native PPT objects, exported figure PDF, any residual raster regions, target-app insertion behavior and final report rendering according to `ppt-figure-reconstruction.md`. Preserve PPTX/PDF and insertion SVG when used. Neither a raster image in PPT nor a PDF attachment alone proves a vector, editable report illustration. Reuse the same review/repair budget.
+For each requested vector, compare the generated reference, native render and final inserted figure at matched aspect ratio and print size. Check labels, topology, spacing, arrowheads, font substitution and vector preservation. Follow [reconstruction QA](ppt-figure-reconstruction.md). Retain editable PPTX by default or the explicitly chosen source, the vector export and any insertion SVG. Disclose all residual raster regions and unsupported checks.
 
 ### Deliverables
 

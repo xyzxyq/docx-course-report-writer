@@ -1,10 +1,9 @@
 {
   "repository": "xyzxyq/docx-course-report-writer",
-  "retrieved_at": "2026-10-27T20:58:35+08:00",
   "timezone": "Asia/Shanghai",
   "source": "GitHub REST stargazers with application/vnd.github.star+json",
-  "scope": "Current stargazers grouped by their starred_at date; excludes removed stars, not historical net totals. Static snapshot, no scheduled refresh.",
-  "current_stars": 61,
+  "scope": "Current stargazers grouped by starred_at, excluding removed stars. Timestamp changes only when snapshot data changes.",
+  "current_stars": 71,
   "daily": [
     {
       "date": "2026-06-08",
@@ -149,6 +148,39 @@
     {
       "date": "2026-10-27",
       "cumulative_current_stars": 61
+    },
+    {
+      "date": "2026-11-11",
+      "cumulative_current_stars": 63
+    },
+    {
+      "date": "2026-11-23",
+      "cumulative_current_stars": 64
+    },
+    {
+      "date": "2026-11-24",
+      "cumulative_current_stars": 65
+    },
+    {
+      "date": "2026-11-27",
+      "cumulative_current_stars": 67
+    },
+    {
+      "date": "2026-11-28",
+      "cumulative_current_stars": 68
+    },
+    {
+      "date": "2026-12-05",
+      "cumulative_current_stars": 69
+    },
+    {
+      "date": "2026-12-10",
+      "cumulative_current_stars": 70
+    },
+    {
+      "date": "2026-12-12",
+      "cumulative_current_stars": 71
     }
-  ]
+  ],
+  "retrieved_at": "2026-12-18T17:43:21+08:00"
 }

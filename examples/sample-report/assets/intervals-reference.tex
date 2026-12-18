@@ -1,0 +1,40 @@
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{xeCJK}
+\setCJKmainfont{FandolHei-Regular.otf}
+\setCJKsansfont{FandolHei-Regular.otf}
+\setsansfont{texgyreheros-regular.otf}
+\definecolor{ink}{HTML}{222D33}
+\definecolor{grid}{HTML}{CAD0D1}
+\definecolor{available}{HTML}{14675E}
+\definecolor{clash}{HTML}{963C20}
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\sffamily\fontsize{10}{12}\selectfont,
+  text=ink,inner sep=0pt}]
+  % One horizontal scale for all four independent rows, 16 mm per half hour.
+  \foreach \x/\stamp in {0/09:00,16/09:30,32/10:00,48/10:30,64/11:00,80/11:30,96/12:00}{
+    \node[above] at (\x,48) {\stamp};
+    \draw[grid,line width=.35pt] (\x,45) -- (\x,-5);
+  }
+  \fill[ink!5] (32,-5) rectangle (64,45);
+  \foreach \x in {32,64} \draw[ink!65,dashed,line width=.6pt] (\x,45) -- (\x,-5);
+  \node[anchor=east] at (-7,39) {已有预约};
+  \fill[ink] (32,35.5) rectangle (64,42.5);
+  \node[text=white] at (48,39) {已占用};
+  \draw[grid,line width=.45pt] (-22,32.5) -- (126,32.5);
+  \foreach \y/\name in {26/申请甲,13/申请乙,0/申请丙}
+    \node[anchor=east] at (-7,\y) {\name};
+  \foreach \x/\y in {0/26,64/0}{
+    \draw[available,fill=available!12,line width=.9pt] (\x,\y-3.5) rectangle ++(32,7);
+    \node[anchor=west,text=available] at (104,\y) {可预约};
+  }
+  \draw[clash,fill=white,line width=.9pt] (16,9.5) rectangle (48,16.5);
+  \begin{scope}
+    \clip (32,9.5) rectangle (48,16.5);
+    \fill[clash!16] (32,9.5) rectangle (48,16.5);
+    \foreach \x in {26,28,...,48}
+      \draw[clash,line width=.55pt] (\x,9.5) -- ++(7,7);
+  \end{scope}
+  \draw[clash,line width=.9pt] (32,9.5) rectangle (48,16.5);
+  \node[anchor=west,text=clash] at (104,13) {冲突 30 分钟};
+\end{tikzpicture}
+\end{document}

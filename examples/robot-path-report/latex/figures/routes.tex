@@ -1,0 +1,42 @@
+% One coordinate unit represents one metre. Both panels use the same scale.
+\definecolor{route}{HTML}{00665F}
+\definecolor{obstacle}{HTML}{686B70}
+\definecolor{margin}{HTML}{FFE3BF}
+\definecolor{rim}{HTML}{A65009}
+\begin{tikzpicture}[x=7.85mm,y=7.85mm,font=\small,
+  travel/.style={draw=route,line width=1.1pt,-{Stealth[length=2.2mm]}},
+  outline/.style={draw=rim,densely dashed,line width=.6pt}]
+  \foreach \i in {0,1}{
+    \begin{scope}[shift={(\i*10,0)}]
+    \draw[black!45] (-.72,-2.35) rectangle (8.72,3.17);
+    \ifnum\i=1
+      % Each forbidden set is a rectangle plus a disk of radius 0.50.
+      % The two boundaries meet at x=1.6 and 6.4 where y=0.
+      \foreach \sign in {1,-1}{
+        \begin{scope}[yscale=\sign]
+          \path[fill=margin,rounded corners=3.925mm] (1.5,-.2) rectangle (6.5,1.9);
+          \draw[outline] (1.6,0) arc[start angle=216.869898,end angle=180,radius=.5]
+          -- (1.5,1.4) arc[start angle=180,end angle=90,radius=.5]
+          -- (6,1.9) arc[start angle=90,end angle=0,radius=.5]
+          -- (6.5,.3) arc[start angle=0,end angle=-36.869898,radius=.5];
+        \end{scope}
+      }
+    \fi
+    \foreach \sign in {1,-1}{
+      \fill[obstacle] (2,\sign*.3) rectangle (6,\sign*1.4);
+    }
+    \ifnum\i=0
+      \draw[travel] (0,0) -- (4.4,0);
+      \draw[route,line width=1.1pt] (4,0) -- (8,0);
+      \node at (4,-2.98) {(a) 质点直行};
+    \else
+      \draw[travel] (0,0) -- (1.5,2.6) -- (4.4,2.6);
+      \draw[route,line width=1.1pt] (4,2.6) -- (6.5,2.6) -- (8,0);
+      \node at (4,-2.98) {(b) 半径为 0.50\,m 时绕行};
+    \fi
+    \fill[route] (0,0) circle[radius=1.15mm] node[below=1.2mm,black]{起点};
+    \draw[route,fill=white,line width=.8pt] (8,0) circle[radius=1.2mm] node[below=1.2mm,black]{终点};
+    \fill[route] (8,0) circle[radius=.55mm];
+    \end{scope}
+  }
+\end{tikzpicture}

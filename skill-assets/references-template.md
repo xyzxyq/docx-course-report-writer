@@ -2,6 +2,8 @@
 
 Use GB/T 7714-2015 sequential numeric style unless the assignment or template requires another standard.
 
+Only include external works actually cited in the report. Keep repository files, internal notes, logs and screenshots in the evidence record. Omit the bibliography if no external citations are used or required. Do not copy these instructions or sample entries into the final list.
+
 Do not cite a source until its metadata is verified. Record the verification source in the run record before drafting cited prose.
 
 Required metadata checks:

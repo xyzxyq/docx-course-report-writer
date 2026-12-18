@@ -42,9 +42,10 @@ def _generate_docx(args: argparse.Namespace) -> None:
         sys.executable,
         str(Path(__file__).resolve().parent / "build_report.py"),
         "--draft", str(args.draft),
-        "--refs", str(args.refs),
         "--output", str(args.output),
     ]
+    if args.refs:
+        cmd.extend(["--refs", str(args.refs)])
     if args.template:
         cmd.extend(["--template", str(args.template)])
     if args.no_default_template:
@@ -55,6 +56,10 @@ def _generate_docx(args: argparse.Namespace) -> None:
         cmd.append("--drop-template-body")
     if args.title:
         cmd.extend(["--title", args.title])
+    if args.table_style:
+        cmd.extend(["--table-style", args.table_style])
+    if args.school_logo:
+        cmd.extend(["--school-logo", str(args.school_logo)])
     if args.course:
         cmd.extend(["--course", args.course])
     if args.college:
@@ -166,6 +171,7 @@ def build_native(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Route report output by requested format.")
     parser.add_argument("--format", choices=["docx", "latex", "typst"], required=True)
+    parser.add_argument("--intake", type=Path, help="Validate the report choice record before building")
     parser.add_argument("--draft", type=Path, help="Markdown draft for DOCX route")
     parser.add_argument("--refs", type=Path, help="Reference list for DOCX route")
     parser.add_argument("--output", type=Path, required=True, help="Primary output path")
@@ -175,6 +181,8 @@ def main() -> None:
     parser.add_argument("--no-toc", action="store_true")
     parser.add_argument("--drop-template-body", action="store_true")
     parser.add_argument("--title", default="")
+    parser.add_argument("--table-style", choices=("three-line", "grid"), help="DOCX data table rules")
+    parser.add_argument("--school-logo", type=Path, help="Verified local PNG/JPEG for built-in DOCX cover")
     parser.add_argument("--course", default="")
     parser.add_argument("--college", default="")
     parser.add_argument("--major", default="")
@@ -192,9 +200,34 @@ def main() -> None:
     parser.add_argument("--force", action="store_true", help="Replace an existing output file only after a successful build")
     args = parser.parse_args()
 
+    if args.intake:
+        from report_intake import check
+        try:
+            choices = check(args.intake, args.format)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        if args.format == "docx":
+            if choices["template"] in ("provided", "existing") and not args.template:
+                parser.error("Pass a copy of the supplied DOCX with --template or edit the source directly")
+            if choices["template"] in ("none", "builtin") and args.template:
+                parser.error("The supplied DOCX differs from the confirmed template choice")
+            if choices["template"] == "none":
+                args.no_default_template = True
+            if choices["template"] == "builtin" and args.no_default_template:
+                parser.error("Cannot skip the confirmed built-in template")
+            if choices["logo"] in ("official", "provided") and not args.template and not args.school_logo:
+                parser.error("Missing verified --school-logo for the built-in DOCX cover")
+            if choices["logo"] in ("preserve", "none") and args.school_logo:
+                parser.error("The intake did not request a new school logo")
+
     expected_suffix = ".docx" if args.format == "docx" else ".pdf"
     if args.output.suffix.lower() != expected_suffix:
         parser.error(f"--output must end in {expected_suffix}; the path is never silently rewritten")
+    if args.table_style and args.format != "docx":
+        parser.error("--table-style applies to DOCX only")
+    if args.school_logo and (args.format != "docx" or not args.school_logo.is_file()
+                             or args.school_logo.suffix.lower() not in {".png", ".jpg", ".jpeg"}):
+        parser.error("--school-logo requires a local PNG/JPEG and --format docx")
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     # Reject symlinks before resolve(), which would hide the destination identity.
@@ -204,9 +237,9 @@ def main() -> None:
     if args.output.exists() and (not args.output.is_file() or not args.force):
         parser.error("Output exists; --force permits replacing a file, never a directory")
     if args.format == "docx":
-        if not args.draft or not args.refs or not args.draft.is_file() or not args.refs.is_file():
-            parser.error("DOCX requires existing --draft and --refs files")
-        if args.output in {args.draft.resolve(), args.refs.resolve(),
+        if not args.draft or not args.draft.is_file() or (args.refs and not args.refs.is_file()):
+            parser.error("DOCX requires an existing --draft and, if supplied, an existing --refs file")
+        if args.output in {args.draft.resolve(), args.refs.resolve() if args.refs else None,
                            (args.template or Path(__file__).resolve().parent.parent / "skill-assets/default-course-report-template.docx").resolve()}:
             parser.error("Output must not overwrite an input or template")
     elif not args.source or not args.source.is_file() or args.source.suffix.lower() != {"latex": ".tex", "typst": ".typ"}[args.format]:

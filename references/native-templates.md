@@ -8,10 +8,19 @@ The Word asset's A4 page is approximately 210 × 297 mm with four 25.4 mm margin
 
 The legacy Word file has inconsistent style metadata: body style 11 pt/1.25 spacing, normal style 10.5 pt, and instructional text claiming 小四/1.5 spacing. Native body defaults use 10.5 pt, two-character indent and 16/14/12 pt headings. Typst explicitly targets a 17 pt body baseline gap, matching the measured reading rhythm of the LaTeX report; numeric spacing settings are not interchangeable between engines. They are a normalized adaptation, not an exact page-for-page conversion. Long titles/names and font substitutions require fresh page review. A strict school template overrides these defaults.
 
+## Cover and tables
+
+- Default hierarchy is 26 pt course name, 18 pt 课程报告, 16 pt standalone report title. The first Chinese subtitle separator `——` starts a line automatically unless the author already inserted a line break. For an awkward wrap, choose a semantic break (`\\` in LaTeX, `\n` inside the Typst string). Preserve actual names and student IDs in matching order. Recheck the rendered first page for long Latin identifiers and large groups. Use a separate member list when the assignment permits.
+- For a [verified logo](intake-and-run-record.md#school-logo) use `\newcommand{\SchoolLogo}{assets/school-logo.png}` in place of the empty definition or set `#let school-logo = "assets/school-logo.png"`. The image fits within 60 × 20 mm. Leave it unset when unused. Do not use the repository logo as a university emblem.
+- Put the table caption above the data, with a chapter number. Use black 1.5 pt top/bottom rules, 0.75 pt under the header, no fills. LaTeX uses `booktabs`, Typst uses the included `report-table` function. For a mandated full grid, use a black ruled tabular or plain Typst table. Keep figure captions below figures.
+- Replace the illustrative dot plot, its caption and cross-references with figures grounded in the report. The [sample source](../skill-assets/latex/main.tex) contains a bibliography. When no external literature is cited or required remove sample citations, the bibliography block and its dedicated page break and TOC entry. Do the equivalent in Typst.
+
+Keep `report-code.tex` or `report-code.typ` with the main file. See [editable code listings](code-blocks.md) for numbered blocks, file inclusion, wrapping and print checks.
+
 ## LaTeX
 
 - Entry: `main.tex`; bibliography: `references.bib`.
-- Requires latexmk, XeLaTeX, ctex, Fandol, gbt7714/BibTeX, geometry, caption, graphicx, booktabs, amsmath and hyperref (available in a full TeX Live installation). Do not install an entire distribution without checking the host first.
+- Requires latexmk, XeLaTeX, ctex, Fandol, gbt7714/BibTeX, geometry, caption, graphicx, booktabs, array, Latin Modern, amsmath, fvextra, needspace, tcolorbox and hyperref (available in a full TeX Live installation). Do not install an entire distribution without checking the host first.
 - CJK uses TeX Live's Fandol explicitly for portability; Latin uses Times New Roman when available, otherwise TeX Gyre Termes. These are declared substitutions from Word fonts, not a guarantee of identical glyph metrics.
 - Change the `\Report...` metadata commands. Write native chapters/sections, `\label` / `\ref`, and `\cite{key}`. Use `\bibliographystyle{gbt7714-numerical}` once; that style selects superscript numeric citations. Avoid the obsolete `super` package option, which also inserts a bibliography-style command.
 - latexmk handles internal passes for TOC/BibTeX/reference convergence. These are compiler passes, not extra agent review rounds. Do not manually invoke repeated identical builds after convergence.
@@ -26,4 +35,4 @@ The legacy Word file has inconsistent style metadata: body style 11 pt/1.25 spac
 
 ## Build and review
 
-Use the commands in output-formats.md with the copied project's root. Deliver PDF plus source snapshot, bibliography and assets. Review compiler output and rendered pages for missing fonts, unresolved labels, cover spillover and citation placement. The included sample is for template validation only; it is not a completed student report or experimental evidence.
+Use the commands in output-formats.md with the copied project's root. Deliver PDF plus source snapshot, cited bibliography if applicable and assets. Review compiler output and rendered pages for missing fonts, unresolved labels, cover spillover and citation placement. The included sample is for template validation only; it is not a completed student report or experimental evidence.

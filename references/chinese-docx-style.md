@@ -51,7 +51,7 @@ Use the template or user-polished report as the source of truth. Use these defau
 
 ## References
 
-- `参考文献` starts on a new page.
+- Only when external works are cited, put `{{REFERENCES}}` at the end of the draft and supply `--refs`. The builder starts `参考文献` on a new page. Keep local project files out of this list.
 - Course-report references use GB/T 7714-2015 sequential numeric style by default.
 - In-text citations use superscript bracketed numeric citations such as `[1]`, `[2-3]`, and `[1,3]`; do not leave them as ordinary body-size text.
 - Citation superscript default for generated DOCX: Song/Times-consistent font, 9 pt, superscript. Preserve a stricter user template if present.
@@ -66,7 +66,8 @@ Use the template or user-polished report as the source of truth. Use these defau
 - Center the table on the page.
 - Set table width deliberately; do not leave arbitrary default widths.
 - Header cells: bold, centered, vertically centered.
-- Header fill: avoid decoration by default, but light blue-gray or neutral gray is acceptable when the template uses it, the user asks for prettier tables, or dense tables need clearer scanning.
+- White, unshaded cells and black rules. Default to a three-line table (1.5 pt top and bottom, 0.75 pt header rule). For a required full border, use `--table-style grid`. Repeat headers on subsequent pages.
+- Put `表题：标题文字` on a separate line above a Markdown table. The builder centers and numbers the caption by chapter. Never invent missing titles.
 - Body cells: vertically centered.
 - Short identifier columns, command columns, file-name columns, and status columns: center aligned.
 - Long explanation/result columns: left aligned.
@@ -81,13 +82,7 @@ Use the template or user-polished report as the source of truth. Use these defau
 
 ## Code Blocks
 
-- Font: Consolas for code, with Chinese fallback when needed.
-- Size: about 9.5-10.5 pt.
-- Background: light gray such as `F5F5F5`.
-- Preserve indentation.
-- Keep snippets short and tied to report claims.
-- Avoid dumping full source files unless the assignment explicitly requires it.
-- Add a short lead-in sentence before code blocks so the reader knows why the snippet matters.
+Use [editable code blocks](code-blocks.md). The builder accepts a `代码题：` line above a fenced block. Check that source numbers and language are visible in the exported PDF. A layout table with `ReportCodeBlock` metadata is excluded from data table counts.
 
 ## Images
 

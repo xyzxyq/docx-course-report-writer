@@ -1,0 +1,156 @@
+% Copy this folder, replace metadata/body/bibliography, then compile with latexmk -xelatex.
+\documentclass[UTF8,a4paper,fontset=fandol,zihao=5,openany]{ctexrep}
+\usepackage[margin=25.4mm]{geometry}
+\usepackage{graphicx,booktabs,array,amsmath,lmodern}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{caption}
+\input{report-code.tex}
+\usepackage[hidelinks]{hyperref}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+% Fandol is bundled with TeX Live: deterministic CJK choice on Windows and macOS.
+\ctexset{
+  chapter={format=\centering\heiti\bfseries\fontsize{16}{20}\selectfont,
+    beforeskip=12pt,afterskip=6pt},
+  section={format=\heiti\bfseries\fontsize{14}{18}\selectfont},
+  subsection={format=\heiti\bfseries\fontsize{12}{16}\selectfont}}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{6pt}
+\captionsetup{font=small,labelsep=space}
+\captionsetup[figure]{position=bottom}
+\captionsetup[table]{position=top,font=normalsize,skip=6pt}
+\setlength{\heavyrulewidth}{1.5pt}
+\setlength{\lightrulewidth}{0.75pt}
+\renewcommand{\arraystretch}{1.25}
+
+\setcounter{tocdepth}{2}
+
+% Replace these sample values before report delivery; do not invent personal details.
+% Optional: set to a verified local filename (e.g. assets/school-logo.png).
+\newcommand{\SchoolLogo}{}
+\newcommand{\ReportCourse}{智能系统分析与设计}
+\newcommand{\ReportTitle}{室内移动机器人的路径规划——机身半径对窄通道可通行性的影响}
+\newcommand{\ReportCollege}{示例学院}
+\newcommand{\ReportMajor}{智能科学与技术}
+\newcommand{\ReportStudent}{示例学生}
+\newcommand{\ReportStudentID}{00000000}
+\newcommand{\ReportTeacher}{示例教师}
+\newcommand{\ReportDate}{课程设计示例}
+
+% A Chinese subtitle starts on its own line. Leave the metadata unchanged.
+\ExplSyntaxOn
+\newcommand{\CoverTitle}{
+  \tl_set:No \l_tmpa_tl {\ReportTitle}
+  \tl_if_in:NnF \l_tmpa_tl {\\}
+    {\tl_replace_once:Nnn \l_tmpa_tl {——} {\\——}}
+  \tl_use:N \l_tmpa_tl
+}
+\ExplSyntaxOff
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\fontsize{10.5}{13.125}\selectfont
+\pagestyle{empty}
+% Full-width title and wrapping metadata. Use \\ at a semantic break if needed.
+\begin{titlepage}
+  \centering
+  \setlength{\parskip}{0pt}
+  \linespread{1}\selectfont
+  \ifx\SchoolLogo\empty
+    \vspace*{20mm}
+  \else
+    \includegraphics[width=60mm,height=20mm,keepaspectratio]{\SchoolLogo}\par
+    \vspace{6mm}
+  \fi
+  {\heiti\bfseries\fontsize{26}{36}\selectfont 《\ReportCourse》\par}
+  \vspace{9mm}
+  {\heiti\fontsize{18}{26}\selectfont 课程报告\par}
+  \vspace{16mm}
+  {\heiti\fontsize{16}{26}\selectfont \CoverTitle\par}
+  \vspace{10mm}\vfill
+  \newcommand{\CoverField}[2]{%
+    \noindent\makebox[24mm][l]{#1}%
+    \parbox[c]{94mm}{\centering\strut #2\strut\par
+      \vspace{1mm}\hrule height 0.45pt}%
+    \par\vspace{5mm}}
+  {\fontsize{13}{19}\selectfont
+    \CoverField{学院系别}{\ReportCollege}
+    \CoverField{专业名称}{\ReportMajor}
+    \CoverField{学生姓名}{\ReportStudent}
+    \CoverField{学生学号}{\ReportStudentID}
+    \CoverField{任课教师}{\ReportTeacher}}
+  \vfill
+  {\fontsize{12}{18}\selectfont \ReportDate\par}
+  \vspace*{12mm}
+\end{titlepage}
+\pagenumbering{gobble}
+\tableofcontents
+\thispagestyle{empty}
+\clearpage
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+\pagestyle{plain}
+
+\chapter{从机器人结构到通行约束}
+\section{问题与对象}
+一台室内移动机器人要穿过两排货架之间的空隙。即使激光雷达测得前方没有遮挡，机身两侧也可能擦碰货架。为判断一条给定的路径能否通行，本文将机器人抽象为平面圆盘，考察机身半径变化对两条候选路径的影响。
+
+图\ref{fig:robot}展示了概念样机的内部布局。顶部的激光雷达采集周边距离信息，控制板据此判断候选路径是否可行，并向左右驱动轮发送运动指令。电池组和控制板布置在中央传感器的两侧。
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.78\linewidth]{figures/robot.pdf}
+  \caption{差速移动机器人的内部结构示意}\label{fig:robot}
+\end{figure}
+
+\section{圆盘近似}
+决定横向通行能力的是运动时的外轮廓。以底盘中心为圆心，取覆盖车轮和外壳的最小圆盘，将其半径记为 $r$。这样处理后，机器人原地转向不会改变模型的占用区域。仅检查雷达中心是否穿过障碍物，会漏掉轮缘与货架之间的接触。
+
+图\ref{fig:robot}用于说明部件的相对位置，尺寸由下文的几何算例单独设定。假定地面平整、障碍物静止、机器人可在折点原地转向，且机身接触障碍物边界即判为碰撞。
+
+\chapter{路径净间隙的计算}
+\section{最近点与判定条件}
+设中心路径为折线 $P$，两处障碍物合并为闭集 $B$。将圆盘沿折线移动，整个过程中机身与障碍物之间的最小有符号间隙定义为
+\begin{equation}
+  g(P,r)=d(P,B)-r,\qquad d(P,B)=\min_{p\in P,\;q\in B}\|p-q\|_2 .
+\end{equation}
+当 $g>0$ 时，路径上每个位置都满足无接触条件。若只检查折点，线段中部仍可能穿过障碍物。因此计算时先对每段检查它与矩形是否相交。相交时距离为零。分离时分别求线段端点到矩形的距离，以及矩形各角点到线段的距离，取所有候选值的最小值。
+
+\section{投影计算与边界处理}
+对矩形角点 $p$ 和端点为 $a,b$ 的非退化线段，令 $v=b-a$。在直线上求得投影后，需要把参数限制到线段范围内。最近点为
+\begin{equation}
+  q=a+tv,\qquad t=\min\left(1,\max\left(0,\frac{(p-a)\cdot v}{v\cdot v}\right)\right).
+\end{equation}
+代码\,\ref{code:distance}实现上述计算。当两个路径点重合时，直接求点间距离，避免以零作除数。
+\ReportCodeFile[code:distance]{障碍物角点到路径线段的最小距离}{Python}{projection.py}
+第 8 至 9 行处理零长度线段。第 11 行将投影参数截断到 $[0,1]$。例如，点 $(-1,0)$ 落在从 $(0,0)$ 到 $(8,0)$ 的直线延长线上，距该线段的最近点仍有 $1$\,m。若省去截断，这一距离会被低估为零。
+
+算例对相交、端点接触、投影越界和重合端点分别做了断言检查。为减少浮点舍入对临界值的影响，程序仅在净间隙大于 $10^{-9}$\,m 时判为可通行。
+
+\makeatletter\newcommand{\ResultRows}{\@@input results.tex }\makeatother
+\chapter{窄通道算例与结果}
+\setlength{\intextsep}{9pt}
+以米为坐标单位，两排货架的横向范围均为 $[2,6]$，纵向分别为 $[0.3,1.4]$ 和 $[-1.4,-0.3]$。如图\ref{fig:routes}所示，两条路径都从 $(0,0)$ 到 $(8,0)$。绕行路径依次经过 $(1.5,2.6)$ 和 $(6.5,2.6)$。灰块表示货架，橙色虚线围出的区域是考虑机身半径后中心不能进入的范围。
+\begin{figure}[htbp]
+  \centering
+  \input{figures/routes.tex}
+  \caption{同一货架布局下的两条候选路径及障碍物膨胀范围}\label{fig:routes}
+\end{figure}
+
+
+表\ref{tab:results}给出四个半径下的几何计算结果。直行路径的最小中心距为通道宽度的一半。半径从 $0.29$\,m 增至 $0.30$\,m，原有的 $1$\,cm 净间隙随之消失。
+\begin{table}[htbp]
+\centering
+\caption{两条路径在不同机身半径下的净间隙与通行判定}\label{tab:results}
+\renewcommand{\arraystretch}{1.12}\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrc@{}}
+\toprule
+路径 & 半径（m） & 路径长度（m） & 最小中心距（m） & 净间隙（m） & 判定\\
+\midrule
+\ResultRows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+绕行最窄处在斜段。到货架上角的距离为 $3.1/\sqrt{1.5^2+2.6^2}\approx 1.033$\,m，小于水平段的 $1.200$\,m。半径为 $0.50$\,m 时，绕行增加约 $3.003$\,m 路程，仍留有 $0.533$\,m 净间隙。
+
+结论仅限这两条路径，实车还需为定位与跟踪误差预留余量，并验证转弯能力。
+\end{document}
