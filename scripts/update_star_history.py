@@ -15,8 +15,8 @@ SVG = "{http://www.w3.org/2000/svg}"
 
 def update(directory: Path, repo: str, chart: bytes, dates, total: int) -> None:
     root = ET.fromstring(chart)
-    labels = " ".join("".join(node.itertext()) for node in root.iter(SVG + "text"))
-    if root.tag != SVG + "svg" or repo not in labels or "GitHub Stars" not in labels:
+    labels = {"".join(node.itertext()).strip().casefold() for node in root.iter(SVG + "text")}
+    if root.tag != SVG + "svg" or repo.casefold() not in labels or "github stars" not in labels:
         raise ValueError("Unexpected Star History response")
     if not any(element.get("d") for element in root.iter(SVG + "path")):
         raise ValueError("Chart contains no path")

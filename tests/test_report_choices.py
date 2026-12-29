@@ -110,6 +110,14 @@ class ReportChoices(unittest.TestCase):
 class ChartUpdate(unittest.TestCase):
     svg = b'<svg xmlns="http://www.w3.org/2000/svg"><text>a/b</text><text>GitHub Stars</text><path d="M0 1L1 0"/></svg>'
 
+    def test_lowercase_chart_label_keeps_repository_spelling(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            update(path, "a/B", self.svg, [], 0)
+            self.assertEqual(json.loads((path / "star-history.json").read_text())["repository"], "a/B")
+            with self.assertRaises(ValueError):
+                update(path, "a/B", self.svg.replace(b"a/b", b"a/b-extra"), [], 0)
+
     def test_timezone_cumulative_counts_and_stable_snapshot(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)

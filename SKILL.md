@@ -1,9 +1,9 @@
 ---
-name: docx-course-report-writer
+name: duedone
 description: 撰写、润色、按教师批注定点修订、转换或审阅中文课程报告、实验报告、项目报告、课程论文和综述。支持 Word/DOCX、LaTeX、Typst 和 PDF，适用于学校模板、评分细则、实验数据与插图核验。
 ---
 
-# Course Report Writer
+# DueDone
 
 ## 先判断任务范围
 

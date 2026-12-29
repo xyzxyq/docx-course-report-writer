@@ -149,7 +149,7 @@ For server/client workflows:
 Use `scripts/annotate_screenshot.py` for repeatable red-box annotations:
 
 ```powershell
-python "$env:CODEX_HOME\skills\docx-course-report-writer\scripts\annotate_screenshot.py" `
+python "$env:CODEX_HOME\skills\duedone\scripts\annotate_screenshot.py" `
   --input raw.png `
   --output annotated.png `
   --box "编译成功:40,120,620,80" `
@@ -170,7 +170,7 @@ Use Word COM when available:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
-  -File "$env:CODEX_HOME\skills\docx-course-report-writer\scripts\update_word_fields.ps1" `
+  -File "$env:CODEX_HOME\skills\duedone\scripts\update_word_fields.ps1" `
   -DocxPath report.docx `
   -ExportPdf `
   -UseAsciiTemp
@@ -220,7 +220,7 @@ Use these flags only when intentional:
 Use `scripts/qa_docx_report.py` after generating the DOCX:
 
 ```powershell
-python "$env:CODEX_HOME\skills\docx-course-report-writer\scripts\qa_docx_report.py" `
+python "$env:CODEX_HOME\skills\duedone\scripts\qa_docx_report.py" `
   --docx report.docx `
   --require-toc `
   --require-cover `
@@ -248,7 +248,7 @@ Preferred sequence:
 5. Treat any blank or near-blank page as blocking unless explicitly allowed by the template or assignment and documented in the run record.
 
 ```powershell
-python "$env:CODEX_HOME\skills\docx-course-report-writer\scripts\render_pdf_review_pages.py" `
+python "$env:CODEX_HOME\skills\duedone\scripts\render_pdf_review_pages.py" `
   --pdf report.pdf `
   --pages-dir build\pdf-pages `
   --sheets-dir build\pdf-review-sheets `
@@ -258,7 +258,7 @@ python "$env:CODEX_HOME\skills\docx-course-report-writer\scripts\render_pdf_revi
 Or use the compact equivalent:
 
 ```powershell
-python "$env:CODEX_HOME\skills\docx-course-report-writer\scripts\render_pdf_review_pages.py" `
+python "$env:CODEX_HOME\skills\duedone\scripts\render_pdf_review_pages.py" `
   --pdf report.pdf `
   --out-dir report-rendered-pages `
   --contact-sheet-cols 2 `

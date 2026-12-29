@@ -1,5 +1,6 @@
-<p align="center"><img src="assets/logo.png" width="68" alt="Course Report Writer 项目标识"></p>
-<h1 align="center">Course Report Writer</h1>
+<p align="center"><img src="assets/logo.png" width="68" alt="DueDone 项目标识"></p>
+<h1 align="center">DueDone</h1>
+<p align="center"><em>Due today? Already done. 😎</em></p>
 <p align="center"><strong>用实验记录写清结果，按老师批注改稿，交付可编辑的中文课程报告。</strong></p>
 <p align="center"><a href="README.en.md">English</a> · <a href="#quick-start">上手</a> · <a href="#feedback">改稿</a> · <a href="#figures">图表</a> · <a href="#demo">版式</a> · <a href="#verification">验证</a></p>
 
@@ -22,17 +23,19 @@
 
 ## 开始使用
 
-首次安装，在终端运行以下命令。已有副本请先保留本地修改。
+首次安装，在终端运行以下命令。
 
 ```sh
-git clone https://github.com/xyzxyq/docx-course-report-writer.git ~/.codex/skills/docx-course-report-writer
+git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 ```
 
-在 Codex 中附上材料，点名 `$docx-course-report-writer`。可以直接试试这两种请求。
+**已安装旧版？** 先备份本地改动。若 `duedone` 目录还不存在，把 `~/.codex/skills/docx-course-report-writer` 改名为 `duedone`。通过 Git 安装的用户可在该目录内运行 `git pull --ff-only`。手动安装的副本请用新版文件更新。
 
-> 用 $docx-course-report-writer，根据任务书、实验日志和评分表写一份 3500 字左右的实验报告。用学校 Word 模板，保留封面，正式文风。不用 AI 生图，用实测数据画结果图。重点分析失败用例。
+在 Codex 中附上材料，点名 `$duedone`。可以直接试试这两种请求。
 
-> 用 $docx-course-report-writer，只根据老师的批注修改第 2.2 节，保留其他内容和原批注。给我修改后的 Word、PDF 和改动说明。
+> 用 $duedone，根据任务书、实验日志和评分表写一份 3500 字左右的实验报告。用学校 Word 模板，保留封面，正式文风。不用 AI 生图，用实测数据画结果图。重点分析失败用例。
+
+> 用 $duedone，只根据老师的批注修改第 2.2 节，保留其他内容和原批注。给我修改后的 Word、PDF 和改动说明。
 
 新建时只补问缺少的选择。修订现稿时沿用未涉及的设置。**只想看效果？** 下载[带批注的练习稿](examples/feedback/draft.docx)，使用第二条请求。
 
@@ -189,12 +192,12 @@ python -m unittest discover -s tests -v
 ## Star History
 
 <p align="center">
-  <a href="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml"><img src="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml/badge.svg" alt="定时任务状态"></a>
-  <a href="https://github.com/xyzxyq/docx-course-report-writer/stargazers"><img src="https://img.shields.io/github/stars/xyzxyq/docx-course-report-writer?style=flat" alt="GitHub Stars"></a>
+  <a href="https://github.com/xyzxyq/DueDone/actions/workflows/star-history.yml"><img src="https://github.com/xyzxyq/DueDone/actions/workflows/star-history.yml/badge.svg" alt="定时任务状态"></a>
+  <a href="https://github.com/xyzxyq/DueDone/stargazers"><img src="https://img.shields.io/github/stars/xyzxyq/DueDone?style=flat" alt="GitHub Stars"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.star-history.com/#xyzxyq/docx-course-report-writer&amp;Date"><img src="docs/star-history.svg" width="480" alt="Star History"></a>
+  <a href="https://www.star-history.com/#xyzxyq/DueDone&amp;Date"><img src="docs/star-history.svg" width="480" alt="Star History"></a>
 </p>
 
 [工作流](.github/workflows/star-history.yml)计划每天北京时间 08:17 运行，也支持手动触发。图来自 Star History，可能存在调度和缓存延迟。[GitHub 数据快照](docs/star-history.json)按当前保留星标的用户的加星日期汇总，取消星标会改变过去的数据，快照时间只在数据变化时刷新。图表校验失败或记录数不符时不提交。若本地仍显示旧图，先对照上方 Actions 状态与本地分支版本。

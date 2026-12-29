@@ -1,5 +1,6 @@
-<p align="center"><img src="assets/logo.png" width="68" alt="Course Report Writer logo"></p>
-<h1 align="center">Course Report Writer</h1>
+<p align="center"><img src="assets/logo.png" width="68" alt="DueDone logo"></p>
+<h1 align="center">DueDone</h1>
+<p align="center"><em>Due today? Already done. 😎</em></p>
 <p align="center"><strong>Turn assignments, lab records and instructor feedback into editable reports in Chinese.</strong></p>
 <p align="center"><a href="README.md">中文</a> · <a href="#quick-start">Start</a> · <a href="#feedback">Edit</a> · <a href="#figures">Figures</a> · <a href="#demo">Layout</a> · <a href="#verification">QA</a></p>
 
@@ -22,17 +23,19 @@ This Codex skill began with a semester's worth of course reports. Use it for lab
 
 ## Get started
 
-For a fresh installation, run this in a terminal. Save any local changes before updating an existing copy.
+For a fresh installation, run this in a terminal.
 
 ```sh
-git clone https://github.com/xyzxyq/docx-course-report-writer.git ~/.codex/skills/docx-course-report-writer
+git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 ```
 
-Attach your materials in Codex and mention `$docx-course-report-writer`. Try either prompt.
+**Upgrading?** Back up local edits first. If the `duedone` folder doesn’t exist, rename `~/.codex/skills/docx-course-report-writer` to `duedone`. Run `git pull --ff-only` inside it for a Git clone, or update a manual installation with the new files.
 
-> Use $docx-course-report-writer to write a formal Chinese lab report of about 3,500 Chinese characters. Follow the assignment, lab log and rubric, keep the university Word cover and focus on failed tests. Plot the recorded results without AI image generation.
+Attach your materials in Codex and mention `$duedone`. Try either prompt.
 
-> Use $docx-course-report-writer to address the instructor's comment in section 2.2 only. Keep the other sections and the original comment. Return a revised Word document, a PDF and a summary of the change.
+> Use $duedone to write a formal Chinese lab report of about 3,500 Chinese characters. Follow the assignment, lab log and rubric, keep the university Word cover and focus on failed tests. Plot the recorded results without AI image generation.
+
+> Use $duedone to address the instructor's comment in section 2.2 only. Keep the other sections and the original comment. Return a revised Word document, a PDF and a summary of the change.
 
 The skill asks for missing choices on a new report and reuses unaffected settings on revisions. **Want to try it without your own material?** Download the [annotated exercise](examples/feedback/draft.docx) and use the second prompt.
 
@@ -189,12 +192,12 @@ The DOCX preview requires LibreOffice and Chinese fonts. Use it only for a new r
 ## Star History
 
 <p align="center">
-  <a href="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml"><img src="https://github.com/xyzxyq/docx-course-report-writer/actions/workflows/star-history.yml/badge.svg" alt="Workflow status"></a>
-  <a href="https://github.com/xyzxyq/docx-course-report-writer/stargazers"><img src="https://img.shields.io/github/stars/xyzxyq/docx-course-report-writer?style=flat" alt="GitHub Stars"></a>
+  <a href="https://github.com/xyzxyq/DueDone/actions/workflows/star-history.yml"><img src="https://github.com/xyzxyq/DueDone/actions/workflows/star-history.yml/badge.svg" alt="Workflow status"></a>
+  <a href="https://github.com/xyzxyq/DueDone/stargazers"><img src="https://img.shields.io/github/stars/xyzxyq/DueDone?style=flat" alt="GitHub Stars"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.star-history.com/#xyzxyq/docx-course-report-writer&amp;Date"><img src="docs/star-history.svg" width="480" alt="Star History"></a>
+  <a href="https://www.star-history.com/#xyzxyq/DueDone&amp;Date"><img src="docs/star-history.svg" width="480" alt="Star History"></a>
 </p>
 
 The [workflow](.github/workflows/star-history.yml) is scheduled daily at 00:17 UTC and supports manual runs. The official chart can lag due to scheduling or upstream caching. The [GitHub snapshot](docs/star-history.json) groups current stargazers by star date, so removed stars affect past totals. The snapshot timestamp changes only when the data changes. Invalid charts and incomplete snapshots prevent a commit. For a stale local chart, compare the Actions status and branch revision.
