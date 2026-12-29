@@ -50,6 +50,42 @@ class WordLayoutTest(unittest.TestCase):
         self.assertFalse(self.out.exists())
         return result.stderr
 
+    def test_fields_from_visual_intake_and_placeholder_identity(self):
+        record = dict(self.choices, logo="none", title="测试报告", course="软件开发实践", identity="fill",
+                      student_name="陈同学", student_id="000123", teacher="王老师")
+        cmd = [sys.executable, SCRIPTS / "route_report_output.py", "--format", "docx", "--draft", self.draft,
+               "--intake", self.record, "--output", self.out]
+        self.record.write_text(json.dumps(record), encoding="utf-8")
+        subprocess.run(cmd, capture_output=True, check=True)
+        doc = Document(self.out)
+        self.assertEqual(doc.paragraphs[0].text, "《软件开发实践》")
+        self.assertEqual(doc.paragraphs[2].text, "测试报告")
+        self.assertEqual([r.cells[1].text for r in doc.tables[0].rows][2:], ["陈同学", "000123", "王老师"])
+        record.update(identity="placeholder", student_name="", student_id="")
+        self.record.write_text(json.dumps(record), encoding="utf-8")
+        subprocess.run(cmd + ["--force"], capture_output=True, check=True)
+        blank = self.out.read_bytes()
+        self.assertEqual([r.cells[1].text for r in Document(self.out).tables[0].rows][2:4], ["", ""])
+        result = subprocess.run(cmd + ["--force", "--student-name", "不应填入"], capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.out.read_bytes(), blank)
+
+    @unittest.skipUnless(pdf, "pypdfium2 required")
+    def test_mixed_cover_font_is_rejected_even_when_text_is_correct(self):
+        import pymupdf
+        sys.path.insert(0, str(SCRIPTS))
+        from preview_docx import check_cover_fonts
+        with pymupdf.open() as source:
+            page = source.new_page()
+            for x, text, face in [(20, "《软件开发", "china-s"), (150, "实", "china-t"), (176, "践》", "china-s")]:
+                page.insert_text((x, 200), text, fontname=face, fontsize=26)
+            with pdf.PdfDocument(source.tobytes()) as mixed:
+                with self.assertRaisesRegex(ValueError, "混用"):
+                    check_cover_fonts(mixed[0])
+        with pdf.PdfDocument(ROOT / "docs/sample-report.pdf") as sample:
+            check_cover_fonts(sample[0])
+            self.assertIn("《软件开发实践》", sample[0].get_textpage().get_text_range())
+
     def test_missing_choices_fail_before_build(self):
         del self.choices["style"]
         self.assertIn("style", self.build(ok=False))
@@ -106,7 +142,8 @@ class WordLayoutTest(unittest.TestCase):
 
     @unittest.skipUnless(pdf and shutil.which("soffice"), "LibreOffice + pypdfium2 required")
     def test_render_long_cover_and_cached_toc(self):
-        self.build()
+        built = self.build()
+        self.assertTrue(built.styles["Heading 2"].paragraph_format.keep_with_next)
         original = self.out.read_bytes()
         folder = self.work / "review"
         result = subprocess.run([sys.executable, SCRIPTS / "preview_docx.py", self.out, folder],

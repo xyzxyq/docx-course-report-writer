@@ -2,7 +2,7 @@
 <h1 align="center">DueDone</h1>
 <p align="center"><em>Due today? Already done. 😎</em></p>
 <p align="center"><strong>Turn assignments, lab records and instructor feedback into editable reports in Chinese.</strong></p>
-<p align="center"><a href="README.md">中文</a> · <a href="#quick-start">Start</a> · <a href="#feedback">Edit</a> · <a href="#figures">Figures</a> · <a href="#demo">Layout</a> · <a href="#verification">QA</a></p>
+<p align="center"><a href="README.md">中文</a> · <a href="#quick-start">Start</a> · <a href="#review">Review</a> · <a href="#feedback">Edit</a> · <a href="#figures">Figures</a> · <a href="#demo">Layout</a> · <a href="#verification">QA</a></p>
 
 [![Pages from two reports showing a timeline, an illustrated robot, equations, code and a results table](docs/previews/report-gallery.png)](examples/robot-path-report/report.pdf)
 
@@ -17,13 +17,13 @@ This Codex skill began with a semester's worth of course reports. Use it for lab
 
 - **Draft from evidence.** Map the rubric to sections, explain results with actual data and flag claims that need more evidence.
 - **Revise a specific passage.** Target a section or a comment and keep the original. For a review, ask for issues and page references only.
-- **Keep editing after delivery.** Choose Word or a LaTeX or Typst project with a PDF. Keep the sources for diagrams, code and references.
+- **Keep both files.** Choose LaTeX, DOCX or Typst. You get the editable original and the exact PDF you approved.
 
 <a id="quick-start"></a>
 
 ## Get started
 
-For a fresh installation, run this in a terminal.
+Download `DueDone-v*.zip` from the [latest release](https://github.com/xyzxyq/DueDone/releases/latest) and place the extracted `duedone` folder in `~/.codex/skills/`. For easy updates, you can also install with Git.
 
 ```sh
 git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
@@ -37,7 +37,7 @@ Attach your materials in Codex and mention `$duedone`. Try either prompt.
 
 > Use $duedone to address the instructor's comment in section 2.2 only. Keep the other sections and the original comment. Return a revised Word document, a PDF and a summary of the change.
 
-The skill asks for missing choices on a new report and reuses unaffected settings on revisions. **Want to try it without your own material?** Download the [annotated exercise](examples/feedback/draft.docx) and use the second prompt.
+DueDone prefills your choices for a new report and keeps unaffected settings when revising an existing one. **Want to try it without your own material?** Download the [annotated exercise](examples/feedback/draft.docx) and use the second prompt.
 
 <details>
 <summary>Templates, voice, university emblems and optional AI illustrations</summary>
@@ -47,6 +47,48 @@ The skill asks for missing choices on a new report and reuses unaffected setting
 - Keep the cover, provide the emblem, give the institution's full name for an official lookup or omit the emblem. See [emblems and privacy](references/intake-and-run-record.md).
 - AI illustrations require opt-in, a count or explicit delegation of the count, and a decision on vector output. Ask for a preview to approve before reconstruction. Without AI images the skill can still draw plots, timelines and diagrams directly. A text-only request takes precedence.
 - The project's preferred setup is GPT-6.3 Astra with `high` reasoning effort. Your selected model remains in use. [Collaboration](references/multi-agent-workflow.md) is optional.
+
+</details>
+
+<a id="review"></a>
+
+## From the first brief to the final PDF in one tab
+
+**Set up the report.** Drop in the assignment, a template or reference files, or point to files in the project. Choose the source format, writing style and illustration method. You can leave your name and student ID blank. Upload the university emblem or ask the agent to look it up on the university website.
+
+[![Local report settings with three steps for the brief, cover and illustrations, plus a live cover mockup](docs/previews/review-setup.png)](docs/previews/review-setup.png)
+
+**The first draft opens as a PDF in the same tab.** In the table of contents, click a heading, dotted line or page number to jump to that section. Here the reader jumps to section 2.2, selects the conclusion and boxes the sixth table row to show which evidence to use.
+
+[![DueDone showing page thumbnails, a highlighted conclusion, a boxed table row and two comments](docs/previews/review-comments.png)](docs/previews/review-comments.png)
+
+1. **Mark the spot.** Select text, circle a figure or comment on a page or the whole report. To request a new page, hover between two pages, above the first or below the last.
+2. **Confirm your changes.** Click Submit changes, then the red confirmation button. Click elsewhere or press Esc to cancel. A glow around the viewer shows when the agent is editing. After each successful export, the preview updates in place. Keep reading or jump to the changed passage.
+3. **Review as many rounds as you need.** Annotation tools return when the new PDF loads. Compare versions, look back at earlier drafts or send another round of comments.
+4. **Approve the final version.** Click **定稿** in the top right, check the version, tick the box and click **确认定稿**. Once the preview ends, the agent sends the approved PDF and its editable DOCX or LaTeX / Typst source ZIP in the chat. The ZIP includes the local figures, styles and bibliography used by the compiler. [See the confirmation dialog](docs/previews/review-finish.png).
+
+| Request new pages and confirm | See edits in place |
+|:---:|:---:|
+| [![Three page insertion requests and the red confirmation button](docs/previews/review-confirm.png)](docs/previews/review-confirm.png) | [![A glow surrounds the live preview, with the revised conclusion on page 4 and submitted notes alongside](docs/previews/review-working.png)](docs/previews/review-working.png) |
+
+| Compare two revisions | Preview an illustration in context |
+|:---:|:---:|
+| [![The original claim and a revision explaining the sixth test case](docs/previews/review-diff.png)](docs/previews/review-diff.png) | [![An illustration below the chosen paragraph with controls to revise, accept or skip it](docs/previews/review-art.png)](docs/previews/review-art.png) |
+
+**Need an illustration?** Click a paragraph with the image tool and add a description and caption. The default is an AI-generated raster image. You can also request an editable vector reconstruction or choose **LaTeX TikZ or Mermaid** for a diagram with source code. Return to the draft to check the context, then accept the image, request changes or skip it to continue the review.
+
+<details>
+<summary>Local setup, direct delivery and recovery</summary>
+
+The viewer listens only on the local machine. The current agent handles revisions and image generation, waiting until you submit or finish. Closing the tab manually leaves the review open. After approval, DueDone verifies both files and tries to close the preview tab. If the browser keeps it open, return to the chat when you see **已定稿**. If your host interrupts the conversation, resume the saved session. To skip the viewer, ask for direct delivery of both files.
+
+Install the [Python dependencies](#verification) and LibreOffice, then run the example from the repository root. The standalone command returns the submitted comments. Use `$duedone` in an agent conversation for automatic revisions.
+
+```sh
+python scripts/live_review.py start --source examples/feedback/draft.docx --session output/review --output output/final --wait --watch
+```
+
+[Review workflow, architecture and recovery commands](references/live-review.md)
 
 </details>
 
@@ -177,13 +219,13 @@ Run from the repository root with fresh output paths. Standalone demos skip the 
 
 ```sh
 python scripts/route_report_output.py --format docx --draft examples/sample-report/report-draft.md --root examples/sample-report --course "软件开发实践" --title "会议室预约系统的时段冲突判定" --output output/report.docx
-python scripts/preview_docx.py output/report.docx output/checked
-python scripts/route_report_output.py --format latex --source skill-assets/latex/main.tex --output output/latex.pdf
-python scripts/route_report_output.py --format typst --source skill-assets/typst/main.typ --output output/typst.pdf
+python scripts/live_review.py export --source output/report.docx --output output/word
+python scripts/live_review.py export --source skill-assets/latex/main.tex --output output/latex
+python scripts/live_review.py export --source skill-assets/typst/main.typ --output output/typst
 python -m unittest discover -s tests -v
 ```
 
-The DOCX preview requires LibreOffice and Chinese fonts. Use it only for a new report with a built-in cover and an automatic contents page. It fills a copy, checks the PDF outline and verifies footer numbering. Pagination can differ in Word or WPS. Check for skipped compiler tests if tools are missing.
+Each `export` command creates a directory containing the editable source and its PDF. DOCX export requires LibreOffice and Chinese fonts. For reports using the built-in cover and automatic contents page, DueDone checks headings, page references and footers in a working copy on each revision. Verify complex fields and pagination in the target Word or WPS application. Check for skipped compiler tests if tools are missing.
 
 </details>
 

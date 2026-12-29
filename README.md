@@ -2,7 +2,7 @@
 <h1 align="center">DueDone</h1>
 <p align="center"><em>Due today? Already done. 😎</em></p>
 <p align="center"><strong>用实验记录写清结果，按老师批注改稿，交付可编辑的中文课程报告。</strong></p>
-<p align="center"><a href="README.en.md">English</a> · <a href="#quick-start">上手</a> · <a href="#feedback">改稿</a> · <a href="#figures">图表</a> · <a href="#demo">版式</a> · <a href="#verification">验证</a></p>
+<p align="center"><a href="README.en.md">English</a> · <a href="#quick-start">上手</a> · <a href="#review">本机批注</a> · <a href="#feedback">改稿</a> · <a href="#figures">图表</a> · <a href="#demo">版式</a> · <a href="#verification">验证</a></p>
 
 [![会议室预约和机器人路径规划的真实报告页，展示时间轴、结构图、公式、代码和三线表](docs/previews/report-gallery.png)](examples/robot-path-report/report.pdf)
 
@@ -17,13 +17,13 @@
 
 - **从头写**　读任务书，按评分细则组织篇幅。用真实数据解释结果，指出哪些结论还缺证据。
 - **接着改**　指定小节或批注，保留原稿和未要求修改的内容。只想检查时，也可以让它列出问题和页码。
-- **交付可编辑的文件**　保留 Word 文档，或拿到 LaTeX / Typst 源码和 PDF。图表、代码和参考文献可以继续改。
+- **定稿拿到两份文件**　选择 LaTeX、DOCX 或 Typst。每种都交付可编辑原件，以及你在浏览器里确认的 PDF。
 
 <a id="quick-start"></a>
 
 ## 开始使用
 
-首次安装，在终端运行以下命令。
+首次安装，可以从[最新正式版](https://github.com/xyzxyq/DueDone/releases/latest)下载 `DueDone-v*.zip`，把解压得到的 `duedone` 文件夹放进 `~/.codex/skills/`。也可以用 Git 安装，方便以后更新。
 
 ```sh
 git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
@@ -37,7 +37,7 @@ git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 
 > 用 $duedone，只根据老师的批注修改第 2.2 节，保留其他内容和原批注。给我修改后的 Word、PDF 和改动说明。
 
-新建时只补问缺少的选择。修订现稿时沿用未涉及的设置。**只想看效果？** 下载[带批注的练习稿](examples/feedback/draft.docx)，使用第二条请求。
+新建时，已经说过的要求会带入本机设置页。修订现稿时沿用未涉及的设置。**只想看效果？** 下载[带批注的练习稿](examples/feedback/draft.docx)，使用第二条请求。
 
 <details>
 <summary>模板、校徽、文风和 AI 插图怎么选？</summary>
@@ -47,6 +47,48 @@ git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 - 封面可保留原样、自备校徽、按学校全称从官网核实获取，或不放校徽。[查看校徽与隐私规则](references/intake-and-run-record.md)
 - 使用内置 AI 插图需明确授权、最终张数和是否需要矢量版。也可授权按需决定张数。说“先给我看预览”就会等你确认再复现。禁用 AI 生图仍可直接绘制数据图、时间轴或流程图。纯文字要求优先。
 - 本项目偏好 GPT-6.3 Astra、推理强度 `high`。沿用你在宿主中选择的模型，复杂任务可以按需启用或关闭[协作](references/multi-agent-workflow.md)。
+
+</details>
+
+<a id="review"></a>
+
+## 从写作设置到多轮审阅
+
+**先把要求说清楚。** 拖入任务书、模板或参考文档，也可以填项目内的相对路径。选好源格式、文风和插图方式。姓名、学号可以先留空，校徽可以上传，或让 Agent 根据学校全称去官网查找。
+
+[![写作设置页，左侧切换文稿、封面与插图设置，右侧预览封面信息](docs/previews/review-setup.png)](docs/previews/review-setup.png)
+
+**首稿就绪，原页面自动打开 PDF。** 点目录里的章节名、点线或页码，就能跳到对应位置。比如跳到 2.2 节，选中「实验结果表明」这句话，再框住表格第六行，Agent 就能看到你希望用哪组数据改写结论。
+
+[![DueDone 本机审阅页。左侧是四页缩略图，中间标出了结论和第六组数据，右侧是两条批注](docs/previews/review-comments.png)](docs/previews/review-comments.png)
+
+1. **标出位置**　选中文字、圈出图表，或在右侧给整页、全文留意见。想加一页，就把鼠标移到两页之间、首页之前或末页之后，点「插入一页」。
+2. **确认提交**　点「提交更改」后，按钮变红。再点「确认提交」才会发送，点别处或按 Esc 就能取消。光晕亮起时，Agent 正在改稿。每次保存并成功导出后，预览原位更新。你可以继续读当前页，也可以点「查看第 X 页」定位改动。
+3. **反复审阅**　新版载入后自动恢复批注。继续提交下一轮，或回看旧版、比较改动。需要确认插图时，随时可以返回文稿对照。
+4. **定稿并领取文件**　点右上角「定稿」，核对版本，勾选后点「确认定稿」。预览结束后，Agent 在对话中发回这版 PDF 和可编辑的 DOCX 或 LaTeX / Typst 源码包。源码包包含编译用到的本地插图、样式和文献。[查看定稿确认窗口](docs/previews/review-finish.png)
+
+| 指定插页位置，二次确认提交 | 在原位置查看实时改动 |
+|:---:|:---:|
+| [![首页前、第三页后与末页后的三条插页要求，右上角变为红色确认提交按钮](docs/previews/review-confirm.png)](docs/previews/review-confirm.png) | [![蓝紫光晕提示 Agent 正在改稿，第 4 页显示已更新的结论和本轮意见](docs/previews/review-working.png)](docs/previews/review-working.png) |
+
+| 对照两版文字 | 在指定位置预览插图 |
+|:---:|:---:|
+| [![比较第 2.2 节的笼统结论和补入反例后的文字](docs/previews/review-diff.png)](docs/previews/review-diff.png) | [![候选插图出现在选定段落后，可选择暂不采用、调整要求或采用](docs/previews/review-art.png)](docs/previews/review-art.png) |
+
+**想补一张图？** 选择插图工具，点一下段落，写下要求和图题。默认用 AI 生成位图，也可以选 AI 出图后复现为可编辑矢量图，或用 **LaTeX TikZ、Mermaid** 直接绘制并保留源码。看到候选图后，选择「采用插图」「调整要求」或「暂不采用」，Agent 会按你的决定继续改稿。
+
+<details>
+<summary>本机运行、直接交付和中断恢复</summary>
+
+审阅页只监听本机地址，无需部署网站。改稿和生图由当前 Agent 处理。手动关页不会定稿。确认定稿后，本机校验两份文件并尝试关闭预览标签页。若浏览器阻止自动关闭，看到「已定稿」即可返回对话。宿主中断时可从原会话恢复。想跳过页面就说「直接交付原件和 PDF」。
+
+安装[运行依赖](#verification)和 LibreOffice 后，可以从仓库根目录体验下面的命令。单独运行命令行会输出批注供处理，自动改稿需要在 Agent 对话中使用 `$duedone`。
+
+```sh
+python scripts/live_review.py start --source examples/feedback/draft.docx --session output/review --output output/final --wait --watch
+```
+
+[工作原理、交互步骤和恢复命令](references/live-review.md)
 
 </details>
 
@@ -177,13 +219,13 @@ python scripts/qa_report.py examples/robot-path-report/checks.json examples/robo
 
 ```sh
 python scripts/route_report_output.py --format docx --draft examples/sample-report/report-draft.md --root examples/sample-report --course "软件开发实践" --title "会议室预约系统的时段冲突判定" --output output/report.docx
-python scripts/preview_docx.py output/report.docx output/checked
-python scripts/route_report_output.py --format latex --source skill-assets/latex/main.tex --output output/latex.pdf
-python scripts/route_report_output.py --format typst --source skill-assets/typst/main.typ --output output/typst.pdf
+python scripts/live_review.py export --source output/report.docx --output output/word
+python scripts/live_review.py export --source skill-assets/latex/main.tex --output output/latex
+python scripts/live_review.py export --source skill-assets/typst/main.typ --output output/typst
 python -m unittest discover -s tests -v
 ```
 
-预览命令只适用于内置封面和自动目录的新建 DOCX，需要 LibreOffice 和中文字体。它在副本中回填目录，复核 PDF 大纲和页脚。LibreOffice 无法证明 Word/WPS 分页一致。没有相应编译器时请留意测试跳过项。
+每条 `export` 命令会新建一个目录，放入可编辑原件和对应 PDF。DOCX 导出需要 LibreOffice 和中文字体。内置封面和自动目录的稿件每轮都会在副本中复核标题、目录页码和正文页脚。复杂域和分页请在目标 Word/WPS 中确认。缺少相应编译器时请留意测试跳过项。
 
 </details>
 

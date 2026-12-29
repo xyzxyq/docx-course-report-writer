@@ -2,6 +2,10 @@
 
 Choose the user's output format through `intake-and-run-record.md`, then inspect its template and runtime. A choice is not proof that the host can finalize that format.
 
+## Review and delivery
+
+Choose **one** editable format. All three routes export PDF for review and deliver the editable original with that exact PDF. Use [the local review loop](live-review.md) for a full draft. When the user requests direct delivery, run `python scripts/live_review.py export --source <entry> --output <new-directory> --intake <record>`. Word yields a DOCX and PDF. LaTeX and Typst yield a source ZIP with local compiler inputs and a sibling PDF. The lower-level build commands below remain useful for preparing and checking drafts.
+
 ## Current capabilities
 
 - DOCX: existing `build_report.py` generates from its Markdown subset and the supplied/default Word template. `qa_docx_report.py` checks the DOCX package. Field updates and page layout require a verified office-software route; Windows COM exists, macOS can export via available Word/WPS or LibreOffice; verify the chosen renderer's output.
@@ -13,7 +17,7 @@ For native formats the main agent must author or edit the appropriate native sou
 
 ## Probe only the selected route
 
-Use Python 3.10+ with `python-docx>=1.2` for Word documents and comments, Pillow for image operations, pypdfium2 for PDF checks and PyMuPDF for vector insertion. The [README](../README.md#verification) includes a setup command. Do not assume `python` and `python3` resolve to the same environment.
+Use Python 3.10+ with `python-docx>=1.2` for Word documents and comments, Pillow for image operations, pypdfium2 for PDF checks and PyMuPDF for paired export, review pages and vector insertion. The [README](../README.md#verification) includes a setup command. Do not assume `python` and `python3` resolve to the same environment.
 
 ```sh
 python scripts/check_environment.py --format docx --require docx --json
@@ -21,7 +25,7 @@ python scripts/check_environment.py --format latex --require latex --json
 python scripts/check_environment.py --format typst --require typst --json
 ```
 
-A probe confirms imports/command responsiveness only. It does not verify fonts, bibliography packages, Word automation, Linux/WSL distribution readiness or end-to-end rendering. The LaTeX probe describes the default latexmk/XeLaTeX path; custom engines need their own check.
+Inspect the selected route’s `review_dependencies` as well as its build status. A probe confirms imports/command responsiveness only. It does not verify fonts, bibliography packages, Word automation, Linux/WSL distribution readiness or end-to-end rendering. The LaTeX probe describes the default latexmk/XeLaTeX path; custom engines need their own check.
 
 ## Report choices and DOCX
 
@@ -78,7 +82,7 @@ Word-specific rules apply only to DOCX. There is no mandatory TikZ figure count.
 
 ## LibreOffice preview with checked TOC page numbers
 
-For an unmodified DOCX freshly built with the default cover, automatic TOC and body numbering, use `python scripts/preview_docx.py output/report.docx output/checked`. Requires python-docx, pypdfium2, installed Chinese fonts and LibreOffice (`--soffice <path>` if needed). Use a new output directory. The tool preserves the DOCX, fills the TOC field cache in a copy using PDF outline destinations and body footers, and exports the matching PDF again to verify convergence. Review both outputs. On macOS the helper uses Homebrew fontconfig if available and no FONTCONFIG_FILE is set. Missing glyphs, mismatched TOC entries, missing headings or stale results must be resolved before delivery.
+For a fresh or revised DOCX using the built-in cover, DueDone automatic TOC and body numbering, use `python scripts/preview_docx.py output/report.docx output/checked`. Requires python-docx, pypdfium2, installed Chinese fonts and LibreOffice (`--soffice <path>` if needed). Use a new output directory. The tool removes matching incomplete font subsets from the bundled template in the working copy. It checks the exported cover for mixed Chinese fonts on the same heading line and checks the built-in TOC against PDF outline destinations and body footers. For custom templates, preserve their font definitions and inspect the exported pages. A confirmed setup record supplies DOCX cover metadata to the build route. Use `--template` and `--school-logo` only after verifying the actual files. It preserves the input, refreshes changed headings or page numbers in a copy and exports again to verify convergence. Review both outputs. On macOS the helper uses Homebrew fontconfig if available and no FONTCONFIG_FILE is set. Missing glyphs, mismatched TOC entries, missing headings or stale results must be resolved before delivery.
 
 This narrow helper does not update arbitrary Office fields or custom templates. For those use the target application's field update and export. Do not claim Word/WPS fidelity from a LibreOffice preview.
 

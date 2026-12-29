@@ -14,10 +14,10 @@ import tempfile
 from pathlib import Path
 
 
-def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 300) -> str:
+def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 300, *, runner=None) -> str:
     try:
-        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=timeout)
+        proc = (runner or subprocess.run)(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                         text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Build timed out after {timeout}s: {cmd[0]}") from exc
     if proc.returncode:
@@ -115,7 +115,7 @@ def _compile(args, executable, project, work, artifacts):
         cmd = [executable, "-norc", flag, "-recorder", "-no-shell-escape", "-g",
                "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
                "-outdir=" + str(artifacts), "./" + work.name]
-    log = _run(cmd, cwd=work.parent, timeout=args.timeout)
+    log = _run(cmd, cwd=work.parent, timeout=args.timeout, runner=getattr(args, "runner", None))
     if not candidate.is_file() or candidate.stat().st_size < 8:
         raise RuntimeError("Compiler produced no fresh PDF")
     with candidate.open("rb") as pdf:
@@ -143,7 +143,7 @@ def _compile(args, executable, project, work, artifacts):
     return candidate, inputs, log
 
 
-def build_native(args: argparse.Namespace) -> None:
+def build_native(args: argparse.Namespace, *, preview=False) -> Path | None:
     source = args.source.resolve()
     root = (args.project_root or source.parent).resolve()
     if not root.is_dir() or not source.is_relative_to(root):
@@ -183,7 +183,11 @@ def build_native(args: argparse.Namespace) -> None:
         work = project / source.relative_to(root)
         if not work.is_file():
             raise RuntimeError("Output directory contains the source; choose a separate output directory")
-        _, inputs, _ = _compile(args, executable, project, work, staging / "first")
+        candidate, inputs, _ = _compile(args, executable, project, work, staging / "first")
+        if preview:
+            # The second clean build and dependency bundle are mandatory for published versions only.
+            _publish(candidate, output, args.force)
+            return None
         clean = staging / "clean"
         for rel in sorted(inputs):
             target = clean / rel
@@ -209,6 +213,7 @@ def build_native(args: argparse.Namespace) -> None:
             raise
     print(f"Source snapshot: {bundle / source.relative_to(root)}")
     print(f"PDF generated (content/layout review still required): {output}")
+    return bundle
 
 
 def main() -> None:
@@ -253,6 +258,14 @@ def main() -> None:
         if args.format == "docx":
             if choices.get("task", "create") not in ("create", "convert") or choices.get("template") == "existing":
                 parser.error("Use revise_docx.py for scoped edits. Do not rebuild an existing report as a template.")
+            for key in ("title", "course", "college", "major", "teacher", "date", "student_name", "student_id"):
+                value = choices.get(key, "")
+                if not isinstance(value, str) or "\x00" in value:
+                    parser.error(f"Invalid cover field: {key}")
+                if not getattr(args, key):
+                    setattr(args, key, value.strip())
+            if choices.get("identity") == "placeholder" and (args.student_name or args.student_id):
+                parser.error("The confirmed cover reserves blank name and student ID fields")
             if choices["template"] == "provided" and not args.template:
                 parser.error("Pass a copy of the supplied DOCX with --template or edit the source directly")
             if choices["template"] in ("none", "builtin") and args.template:

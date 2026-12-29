@@ -2,7 +2,7 @@
 
 ## Scope
 
-This audit tests and packages `C:\Users\20795\.codex\skills\docx-course-report-writer`.
+This audit tests and packages `%USERPROFILE%\.codex\skills\docx-course-report-writer`.
 
 ## Skill Rules Under Test
 

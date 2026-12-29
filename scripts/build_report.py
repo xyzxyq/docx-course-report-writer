@@ -8,6 +8,7 @@ from datetime import date
 import re
 from pathlib import Path
 from typing import Any
+from zipfile import ZipFile
 
 from docx import Document
 
@@ -17,7 +18,8 @@ from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
-from docx.oxml import OxmlElement
+from docx.opc.oxml import serialize_part_xml
+from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
@@ -43,6 +45,32 @@ CHAPTER_NUMERALS = {
     14: "十四",
     15: "十五",
 }
+
+
+def remove_template_subsets(doc):
+    """Discard only the exact font fragments inherited from our template, including in old drafts."""
+    table = next((r.target_part for r in doc.part.rels.values() if r.reltype == RT.FONT_TABLE), None)
+    if table is None or not table.rels or not DEFAULT_TEMPLATE_PATH.is_file():
+        return False
+    xml = parse_xml(table.blob)
+    removed = False
+    with ZipFile(DEFAULT_TEMPLATE_PATH) as template:
+        for node in list(xml.iter()):
+            key = node.get(qn("r:id"))
+            rel = table.rels.get(key)
+            if not rel or rel.is_external or rel.reltype != RT.FONT:
+                continue
+            name = str(rel.target_part.partname).lstrip("/")
+            if name in template.namelist() and rel.target_part.blob == template.read(name):
+                node.getparent().remove(node)
+                del table.rels[key]
+                removed = True
+    if removed:
+        table._blob = serialize_part_xml(xml)
+        if not table.rels:
+            for flag in doc.settings.element.xpath("./w:embedTrueTypeFonts|./w:saveSubsetFonts"):
+                flag.getparent().remove(flag)
+    return removed
 
 
 def set_run_font(
@@ -94,6 +122,7 @@ def ensure_heading_styles(doc: Document) -> None:
             style.base_style = doc.styles["Normal"]
         set_style_font(style, east_asia="黑体", size=size, bold=True)
         style.paragraph_format.line_spacing = 1.2
+        style.paragraph_format.keep_with_next = True
         ppr = style._element.get_or_add_pPr()
         outline = ppr.find(qn("w:outlineLvl"))
         if outline is None:
@@ -1009,6 +1038,7 @@ def build(args: argparse.Namespace) -> None:
     if template_path:
         doc = Document(str(template_path))
         if used_default_template:
+            remove_template_subsets(doc)
             # Avoid copying the bundled template's author, plug-in IDs and obsolete thumbnail.
             rels = doc.part.package.rels
             for key, rel in list(rels.items()):

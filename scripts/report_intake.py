@@ -24,7 +24,7 @@ def questions(record: dict) -> dict[str, str]:
     elif (new or "template" in record) and record.get("template") not in ("provided", "builtin", "existing", "none"):
         missing["template"] = "有学校模板、格式要求或参考报告吗？可上传、发链接，或选用内置模板。"
     if record.get("format") not in ("docx", "latex", "typst"):
-        missing["format"] = "交付 DOCX、LaTeX 还是 Typst？"
+        missing["format"] = "源格式选 LaTeX、DOCX 还是 Typst？三种均交付可编辑原件和对应的 PDF。"
     if new and (not isinstance(record.get("style"), str) or not record["style"].strip()):
         missing["style"] = "希望怎样表述？正式学术、实验纪实、课程心得、沿用样稿或自定义？"
     logo = record.get("logo")

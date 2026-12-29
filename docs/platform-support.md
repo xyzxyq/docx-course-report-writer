@@ -8,6 +8,10 @@ Updated 2026-12-29. Generation, compilation and office finalization are separate
 | Windows | Existing Word COM finalization retained; no real Windows run in this update | Portable XeLaTeX/Fandol route provided; not run on Windows | Native CLI route provided; select installed Windows CJK fonts; not run on Windows |
 | Linux/WSL | Python route exists; no execution evidence in this update | Not run in this update | Not run in this update |
 
+## Local browser review
+
+On macOS, the three editable formats were exported to PDF and exercised in Chrome through revision and final delivery. DOCX export uses LibreOffice. LaTeX and Typst package local compiler inputs in a ZIP and deliver the reviewed PDF separately. The browser uses the bundled assets and a loopback service. The current agent must remain available for revisions. [Setup and recovery](../references/live-review.md)
+
 - PowerShell/COM applies only to Windows; Python generation and native PDF compilation do not require it.
 - Fonts must be present. LaTeX explicitly uses Fandol; Typst defaults use macOS Songti/Heiti and document Windows/Noto alternatives.
 - A detected executable/import is not proof of a completed report. `check_environment.py` reports capabilities, not QA verdicts.

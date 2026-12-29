@@ -75,6 +75,7 @@ class BuildReportFormatTest(unittest.TestCase):
             with zipfile.ZipFile(out) as package:
                 self.assertNotIn("docProps/custom.xml", package.namelist())
                 self.assertNotIn("docProps/thumbnail.wmf", package.namelist())
+                self.assertFalse(any(k.startswith("word/fonts/") for k in package.namelist()))
             self.assertGreater(doc.paragraphs[0].runs[0].font.size.pt, doc.paragraphs[1].runs[0].font.size.pt)
             self.assertEqual([r.cells[0].text for r in doc.tables[0].rows],
                              ["学院系别", "专业名称", "学生姓名", "学生学号", "任课教师"])

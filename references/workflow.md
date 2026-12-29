@@ -22,6 +22,10 @@ Use [project evidence rules](source-quality.md#project-evidence). Only cited ext
 
 [Choose the drawing method per figure](figures-and-diagrams.md#先判断画法). Draw geometry, timelines and topology directly even if AI is allowed. For suitable conceptual subjects with explicit opt-in, count and vector choice, use [the prompt guide](ai-image-prompting.md). Start from the agreed voice and the supporting paragraph. Generate with the available built-in tool. For vector requests, [reconstruct each figure](ppt-figure-reconstruction.md) after generation. Verify the inserted result. Check only real data, logs and captures as experimental evidence.
 
+## Browser review
+
+Start [local setup](live-review.md#setup) before writing a new report. Use the same session to publish the first PDF. Keep the current agent waiting between rounds. Act on a confirmed batch, use the original PDF boundaries for page insertions and honor the requested illustration method. Explicit completion selects the exact source and PDF for delivery.
+
 ## Completion
 
 Use the selected-format build and relevant QA. Follow `multi-agent-workflow.md` for adaptive delegation and first-use settings. The assigned reviewer covers the actual full artifact once; repairs cover affected content and downstream pagination/references. Do not add a Superpowers chain or duplicate main-agent review. Stop when checks pass or the shared budget/blocker requires a pending handoff. Preserve source and state limitations accurately.

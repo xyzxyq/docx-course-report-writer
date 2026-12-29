@@ -19,6 +19,12 @@ def _which(cmd: str) -> str | None:
     return shutil.which(cmd)
 
 
+def find_soffice() -> str | None:
+    office = _which("soffice") or _which("libreoffice")
+    mac_app = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
+    return office or (str(mac_app) if mac_app.is_file() else None)
+
+
 def _has_wsl() -> bool:
     return platform.system() == "Windows" and bool(_which("wsl"))
 
@@ -123,6 +129,11 @@ def build_report(formats: list[str]) -> EnvironmentReport:
             routes[fmt] = {"available": False, "status": "unsupported format"}
         else:
             routes[fmt] = checker()
+            review = {"PyMuPDF": importlib.util.find_spec("pymupdf") is not None}
+            if fmt == "docx":
+                review.update(LibreOffice=bool(find_soffice()),
+                              pypdfium2=importlib.util.find_spec("pypdfium2") is not None)
+            routes[fmt]["review_dependencies"] = review
 
     return EnvironmentReport(
         platform=platform.system(),

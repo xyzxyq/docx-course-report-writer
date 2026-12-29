@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>DueDone · 审阅</title>
+    <link rel="stylesheet" href="/review.css" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <script defer src="/sync.js"></script>
+    <script defer src="/review.js"></script>
+  </head>
+  <body>
+    <main id="setup" hidden>
+      <aside class="setupRail">
+        <div class="row">
+          <div id="setupBrand" aria-label="DueDone"></div>
+          <button class="iconbtn" id="setupTheme" aria-label="切换外观"></button>
+        </div>
+        <nav aria-label="写作设置">
+          <button data-step="0" aria-current="step">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-FileText" /></svg>文稿与材料
+          </button>
+          <button data-step="1">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-BookOpen" /></svg>封面信息
+          </button>
+          <button data-step="2">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Image" /></svg>插图设置
+          </button>
+        </nav>
+        <p class="fine">文件保存在本机。<br />确认后交给当前对话的 Agent。</p>
+      </aside>
+      <form id="brief" autocomplete="off" novalidate>
+        <div class="setupScroll">
+          <div class="setupInner">
+            <p id="setupMessage" role="status" hidden></p>
+            <section>
+              <h1 tabindex="-1">新建报告</h1>
+              <label
+                >报告主题<input name="title" maxlength="260" placeholder="输入题目，或由 Agent 根据材料拟定"
+              /></label>
+              <div>
+                <label for="requirements">写作要求</label>
+                <div class="briefBox">
+                  <textarea
+                    name="requirements"
+                    id="requirements"
+                    rows="3"
+                    maxlength="12000"
+                    placeholder="写下作业要求或评分重点，也可以粘贴链接、拖入参考文件…"
+                  ></textarea>
+                  <div data-material="reference"></div>
+                </div>
+              </div>
+              <fieldset>
+                <legend>源文件格式 <span>均附 PDF</span></legend>
+                <div class="segments">
+                  <label><input type="radio" name="format" value="docx" checked />DOCX</label>
+                  <label><input type="radio" name="format" value="latex" />LaTeX</label>
+                  <label><input type="radio" name="format" value="typst" />Typst</label>
+                </div>
+              </fieldset>
+              <div class="duo">
+                <label
+                  >写作风格<select name="style">
+                    <option>正式学术</option>
+                    <option>实验纪实</option>
+                    <option>课程心得</option>
+                    <option>沿用样稿</option>
+                    <option value="custom">自定义</option>
+                  </select></label
+                >
+                <label>篇幅<input name="length" maxlength="120" placeholder="如 3,000 字或 6 页" /></label>
+              </div>
+              <label hidden
+                >自定义风格<input name="customStyle" maxlength="260" placeholder="描述语气、叙述视角或行文要求"
+              /></label>
+              <label
+                >报告模板<select name="template">
+                  <option value="builtin">使用内置模板</option>
+                  <option value="provided">使用学校或自备模板</option>
+                  <option value="existing">沿用现有文稿</option>
+                  <option value="none">不加封面</option>
+                </select></label
+              >
+              <div data-material="template" hidden></div>
+            </section>
+            <section hidden>
+              <h1 tabindex="-1">封面信息</h1>
+              <div class="duo">
+                <label>学校全称<input name="school" maxlength="160" placeholder="学校或校区全称" /></label>
+                <label
+                  >校徽<select name="logo">
+                    <option value="none">不添加</option>
+                    <option value="preserve">保留原样</option>
+                    <option value="official">让 Agent 从学校官网查找</option>
+                    <option value="provided">使用我的校徽</option>
+                  </select></label
+                >
+              </div>
+              <p class="fine" id="officialTip" hidden>
+                Agent 将核对学校官网与校徽来源。重名或分校可在写作要求中补充网址。
+              </p>
+              <div data-material="logo" hidden></div>
+              <label>课程名称<input name="course" maxlength="160" placeholder="如 软件开发实践" /></label>
+              <div class="duo">
+                <label>学院或系别<input name="college" maxlength="120" /></label>
+                <label>专业名称<input name="major" maxlength="120" /></label>
+                <label>任课教师<input name="teacher" maxlength="100" /></label>
+                <label>提交日期<input name="date" maxlength="80" placeholder="按课程要求填写" /></label>
+              </div>
+              <fieldset>
+                <legend>个人信息</legend>
+                <div class="segments">
+                  <label><input type="radio" name="identity" value="placeholder" checked />先占位</label>
+                  <label><input type="radio" name="identity" value="fill" />现在填写</label>
+                </div>
+              </fieldset>
+              <div class="duo" id="identityFields" hidden>
+                <label>姓名<input name="student_name" maxlength="100" /></label>
+                <label>学号<input name="student_id" maxlength="100" placeholder="保留开头的 0" /></label>
+              </div>
+              <p class="fine">姓名和学号留空时，封面将预留填写位置。</p>
+            </section>
+            <section hidden>
+              <h1 tabindex="-1">插图设置</h1>
+              <p class="guidance" id="artAdvice"></p>
+              <fieldset>
+                <legend>使用 AI 生成示意图</legend>
+                <div class="segments">
+                  <label><input type="radio" name="ai" value="off" checked />不使用</label>
+                  <label><input type="radio" name="ai" value="on" />使用</label>
+                </div>
+              </fieldset>
+              <div class="artOptions" hidden>
+                <div class="duo">
+                  <label
+                    >插图类型<select name="art">
+                      <option value="ai_bitmap">AI 生成的位图</option>
+                      <option value="ai_vector">AI 生成后复现为矢量图</option>
+                    </select></label
+                  >
+                  <label
+                    >插入数量<select name="quantity">
+                      <option value="auto">由 Agent 按需安排</option>
+                      <option value="exact">指定张数</option>
+                    </select></label
+                  >
+                  <label hidden
+                    >矢量源格式<input name="vector_format" maxlength="80" placeholder="默认 PPTX，可填 SVG"
+                  /></label>
+                  <label hidden
+                    >张数<input name="count" type="number" inputmode="numeric" min="1" step="1" value="1"
+                  /></label>
+                </div>
+                <p class="fine">确认开始写作后才会启用内置生图。按需安排时，Agent 会根据内容决定是否需要生图。</p>
+              </div>
+              <label
+                >流程图与结构图<select name="diagram">
+                  <option value="auto">由 Agent 选择绘制方式</option>
+                  <option value="tikz">LaTeX TikZ</option>
+                  <option value="mermaid">Mermaid</option>
+                  <option value="none">不绘制此类图</option>
+                </select></label
+              >
+              <p class="fine">TikZ 与 Mermaid 直接用代码绘制，保留可编辑源文件，不占用 AI 生图张数。</p>
+              <div id="summary" aria-label="已选设置"></div>
+            </section>
+          </div>
+        </div>
+        <footer class="briefActions">
+          <div class="setupInner">
+            <p id="setupError" class="warn" role="alert" hidden></p>
+            <div class="row">
+              <button type="button" id="stepBack" class="quiet">上一步</button
+              ><span class="muted" id="steps"></span><button class="primary" id="stepNext">继续</button>
+            </div>
+          </div>
+        </footer>
+      </form>
+      <aside class="mockup" aria-label="封面信息示意">
+        <div class="paperSample" aria-hidden="true"></div>
+        <p class="fine" id="mockCaption">封面示意 · 最终排版以 PDF 为准</p>
+      </aside>
+      <section id="drafting" hidden aria-live="polite">
+        <div class="brandWait"></div>
+        <h1 tabindex="-1"></h1>
+        <p></p>
+        <small>首稿导出为 PDF 后，将自动在这里打开。</small>
+      </section>
+    </main>
+    <a class="skip" href="#view">跳到报告</a>
+    <div class="frame">
+      <header class="top">
+        <div class="brand">
+          <div class="seal"><img src="/logo.png" id="logo" alt="" /></div>
+          <strong class="wordmark"
+            ><span>DueDone</span
+            ><svg viewBox="-2 -8 370 75" fill="currentColor" aria-hidden="true" focusable="false">
+              <path
+                transform="translate(0 0)"
+                fill-rule="evenodd"
+                d="M7 58Q4 57 4 55C4 53 7 52 12 52L24 10C27 8 34 7 36 8L23 53Q23 55 26 55C41 54 49 37 50 21C51 8 43 4 34 4C20 4 8 11 8 19C8 24 11 25 13 26C10 33 0 29 0 22C0 10 16 0 36 0C53 0 64 9 63 25C62 45 43 59 24 59Z"
+              />
+              <path
+                transform="translate(66 0)"
+                fill-rule="evenodd"
+                d="M0 32C4 26 10 20 15 20C20 20 21 24 19 30L13 47C11 53 13 55 17 51C23 45 29 34 32 24Q33 21 36 21L45 20L36 48C34 54 36 55 43 47L46 49C42 55 36 60 31 60C26 60 24 56 27 48L29 42C22 54 15 60 9 60C3 60 0 56 3 47L10 30C11 26 9 26 3 34Z"
+              />
+              <path
+                transform="translate(113 0)"
+                fill-rule="evenodd"
+                d="M12 44C10 58 25 54 34 45L36 48C30 56 22 60 14 60C5 60 0 55 0 46C0 34 12 20 27 20C34 20 38 23 38 28C38 37 25 42 12 44ZM13 40C25 37 29 31 29 27C29 25 28 23 26 24C20 24 15 33 13 40Z"
+              />
+              <path
+                transform="translate(155 0)"
+                fill-rule="evenodd"
+                d="M7 58Q4 57 4 55C4 53 7 52 12 52L24 10C27 8 34 7 36 8L23 53Q23 55 26 55C41 54 49 37 50 21C51 8 43 4 34 4C20 4 8 11 8 19C8 24 11 25 13 26C10 33 0 29 0 22C0 10 16 0 36 0C53 0 64 9 63 25C62 45 43 59 24 59Z"
+              />
+              <path
+                transform="translate(221 0)"
+                fill-rule="evenodd"
+                d="M0 45C0 32 12 20 26 20C36 20 42 26 41 36C40 49 29 60 16 60C6 60 0 54 0 45ZM11 50C11 54 13 56 16 56C23 56 30 38 30 30C30 26 28 24 25 24C18 24 11 42 11 50Z"
+              />
+              <path
+                transform="translate(264 0)"
+                fill-rule="evenodd"
+                d="M0 33C5 25 11 20 17 20C22 20 23 25 20 34L18 39C26 26 33 20 39 20C45 20 47 25 44 33L38 49C36 55 38 55 45 47L48 49C43 56 38 60 32 60C27 60 25 56 27 49L34 32C36 26 33 25 29 30C22 37 16 49 13 57L12 59L1 59L10 31C12 25 9 27 3 35Z"
+              />
+              <path
+                transform="translate(312 0)"
+                fill-rule="evenodd"
+                d="M13 44C12 61 36 53 51 39L53 41C43 54 27 61 16 60C6 59 0 54 1 45C2 31 15 20 27 20C34 20 38 23 38 28C38 37 25 42 13 44ZM14 40C25 37 29 31 29 27C29 25 28 23 26 24C20 24 16 33 14 40Z"
+              /></svg></strong
+          ><button
+            class="iconbtn"
+            id="togglePages"
+            title="切换页面栏"
+            aria-label="切换页面栏"
+            aria-controls="rail"
+          >
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-PanelLeft"></use></svg>
+          </button>
+        </div>
+        <div class="toolbar">
+          <div class="filename">
+            <h1 id="fileName">正在打开文稿…</h1>
+            <button class="version" id="versionBtn" title="查看版本">
+              v1 <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ChevronDown"></use></svg>
+            </button>
+          </div>
+          <div class="reading">
+            <div id="pageNav">
+              <button id="prev" class="iconbtn" aria-label="上一页" title="上一页">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ChevronLeft"></use></svg></button
+              ><button id="pageText" title="跳转页面" aria-label="跳转页面">…</button
+              ><button id="next" class="iconbtn" aria-label="下一页" title="下一页">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ChevronRight"></use></svg>
+              </button>
+            </div>
+            <i class="line"></i>
+            <div class="zoomset">
+              <button id="smaller" class="iconbtn" title="缩小" aria-label="缩小">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Minus"></use></svg></button
+              ><button id="zoom" title="调整缩放" aria-label="调整缩放">100%</button
+              ><button id="larger" class="iconbtn" title="放大" aria-label="放大">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Plus"></use></svg></button
+              ><button id="fit" class="iconbtn" title="适合整页" aria-label="适合整页">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Scan"></use></svg>
+              </button>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="findBtn" class="iconbtn" aria-label="搜索文稿" title="搜索文稿 (⌘F)">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Search"></use></svg>
+            </button>
+            <button
+              class="iconbtn"
+              id="showPanel"
+              aria-label="切换批注栏"
+              title="切换批注栏"
+              aria-controls="panel"
+            >
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-PanelRight"></use></svg
+              ><span id="counter"></span>
+            </button>
+            <button id="moreBtn" class="iconbtn" aria-label="更多操作" aria-expanded="false" title="更多操作">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Ellipsis"></use></svg>
+            </button>
+            <button id="sendNow" class="primary" hidden>提交更改</button>
+            <button
+              id="finishBtn"
+              class="primary"
+              title="定稿并结束审阅"
+              aria-label="定稿并结束审阅"
+              aria-haspopup="dialog"
+              hidden
+            >
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Check"></use></svg>定稿
+            </button>
+          </div>
+        </div>
+      </header>
+      <div class="desk">
+        <nav class="rail" id="rail" aria-label="报告页面">
+          <div class="rail-title">
+            <div class="tabs">
+              <button id="thumbTab" aria-pressed="true">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-GalleryHorizontal"></use></svg>
+                页面</button
+              ><button id="outlineTab" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ListTree"></use></svg> 目录
+              </button>
+            </div>
+            <button id="hideRail" class="iconbtn" title="隐藏页面列表" aria-label="隐藏页面列表">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-X"></use></svg>
+            </button>
+          </div>
+          <div class="pages" id="pages"></div>
+          <div id="outline" hidden></div>
+          <div class="railfoot row">
+            <button class="quiet" id="helpBtn" title="审阅操作说明">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-CircleHelp"></use></svg>
+              审阅帮助</button
+            ><button id="themeBtn" class="iconbtn" aria-label="切换外观" title="切换外观">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Moon"></use></svg>
+            </button>
+          </div>
+        </nav>
+        <main class="editor" id="editor">
+          <div class="reader" id="view" tabindex="0" role="region" aria-label="报告预览，可连续滚动或用左右键翻页">
+            <div id="canvasTrack" aria-busy="true"></div>
+          </div>
+          <div class="findbar glass" id="findbar" role="search" hidden>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Search"></use></svg
+            ><input
+              type="search"
+              id="query"
+              autocomplete="off"
+              maxlength="160"
+              placeholder="在文稿中查找"
+              aria-label="查找文字"
+            /><output id="matches" for="query"></output
+            ><button id="upMatch" class="iconbtn" title="上一个" aria-label="上一个匹配项">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ChevronUp"></use></svg></button
+            ><button id="downMatch" class="iconbtn" title="下一个" aria-label="下一个匹配项">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ChevronDown"></use></svg></button
+            ><button id="closeFind" class="iconbtn" title="关闭查找" aria-label="关闭查找">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-X"></use></svg>
+            </button>
+          </div>
+          <div id="agentHalo" aria-hidden="true"></div>
+          <div id="activity" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+          <div class="floatbar">
+            <div id="tip" class="tip glass" role="status" hidden></div>
+            <div class="tools glass" role="group" aria-label="标注工具">
+              <div class="modes">
+                <span id="slider"></span>
+                <button data-mode="text" aria-label="选择文字" aria-pressed="true" data-tip="选择文字  V">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-MousePointer2"></use></svg>
+                </button>
+                <button data-mode="comment" aria-label="添加批注" aria-pressed="false" data-tip="在文中批注  C">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-MessageSquarePlus"></use></svg>
+                </button>
+                <button data-mode="area" aria-label="框选区域" aria-pressed="false" data-tip="框选区域  R">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-SquareDashed"></use></svg>
+                </button>
+                <button data-mode="ink" aria-label="手写圈画" aria-pressed="false" data-tip="手写圈画  P">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Pencil"></use></svg>
+                </button>
+                <button data-mode="image" aria-label="插入插图" aria-pressed="false" data-tip="插入插图  I">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ImagePlus"></use></svg>
+                </button>
+              </div>
+              <i class="line"></i>
+              <button id="undo" class="iconbtn" data-tip="撤销  ⌘Z" aria-label="撤销" disabled>
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Undo2"></use></svg>
+              </button>
+              <button id="redo" class="iconbtn" data-tip="重做  ⇧⌘Z" aria-label="重做" disabled>
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Redo2"></use></svg>
+              </button>
+            </div>
+          </div>
+        </main>
+        <aside id="panel" class="side" aria-label="审阅面板">
+          <div class="row side-title">
+            <h2>
+              <button id="commentsTab" aria-pressed="true">批注 <span id="count"></span></button
+              ><button id="historyTab" aria-pressed="false">历史</button>
+            </h2>
+            <div class="pair">
+              <button class="iconbtn" id="addBtn" aria-label="新增批注或任务" title="新增批注或任务">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Plus"></use></svg></button
+              ><button id="hidePanel" class="iconbtn" aria-label="收起批注栏" title="收起批注栏">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-X"></use></svg>
+              </button>
+            </div>
+          </div>
+          <section id="cards" class="cards" aria-label="本轮更改"></section>
+          <div class="sidefoot" id="sidefoot">
+            <div class="quick" id="quick">
+              <textarea
+                id="quickBody"
+                placeholder="对本页提出意见…"
+                rows="2"
+                aria-label="对本页提出意见"
+                maxlength="3000"
+              ></textarea>
+              <div class="row">
+                <button id="quickType" title="选择批注范围"></button
+                ><button
+                  id="quickAdd"
+                  class="iconbtn primary"
+                  aria-label="加入本轮"
+                  title="加入本轮 (⌘Enter)"
+                  disabled
+                >
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ArrowUp"></use></svg>
+                </button>
+              </div>
+            </div>
+            <div class="hint warn" id="saveHint" hidden role="alert"></div>
+            <button id="submit" class="primary">
+              提交更改 <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ArrowUp"></use></svg>
+            </button>
+          </div>
+          <section id="composer" aria-labelledby="composeTitle" hidden></section>
+        </aside>
+      </div>
+    </div>
+    <main id="finished" class="empty" hidden>
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-CircleCheck"></use></svg>
+      <h1 tabindex="-1"></h1>
+      <p>请回到对话中领取原文件和 PDF。现在可以关闭此标签页。</p>
+      <button class="soft">导出审阅记录</button>
+    </main>
+    <button id="scrim" aria-label="关闭侧栏" tabindex="-1" hidden></button>
+    <div id="popup" class="popover glass" hidden></div>
+    <dialog id="modal" class="glass" aria-labelledby="modalTitle"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <noscript>请使用支持 JavaScript 的现代浏览器打开审阅页。</noscript>
+  </body>
+</html>

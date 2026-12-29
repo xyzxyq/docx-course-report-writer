@@ -6,7 +6,7 @@ Test date: 2026-06-08
 
 The skill was tested with a source-first sample report fixture under:
 
-`C:\Users\20795\Documents\codex 第一次进化\artifacts\docx-course-report-writer-release-audit\sample-report`
+`%USERPROFILE%\Documents\codex 第一次进化\artifacts\docx-course-report-writer-release-audit\sample-report`
 
 The release repository includes the final sample artifacts under `docs/`.
 

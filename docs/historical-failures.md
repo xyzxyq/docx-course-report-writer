@@ -2,9 +2,9 @@
 
 Evidence sources checked:
 
-- Recent session user messages under `C:\Users\20795\.codex\sessions`, modified after 2026-05-24.
-- `C:\Users\20795\.codex\session_index.jsonl`.
-- `C:\Users\20795\.codex\logs_2.sqlite` schema and sampled matching rows.
+- Recent session user messages under `%USERPROFILE%\.codex\sessions`, modified after 2026-05-24.
+- `%USERPROFILE%\.codex\session_index.jsonl`.
+- `%USERPROFILE%\.codex\logs_2.sqlite` schema and sampled matching rows.
 - Current `docx-course-report-writer` references and scripts.
 
 ## Pressure Scenarios

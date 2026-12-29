@@ -15,7 +15,7 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 ### Content And Compliance
 
 - Check only applicable changes for scoped tasks. Use the [revision checks](revision.md) and leave unapproved regions intact. The next two defaults concern new reports only.
-- Match the recorded template, format, writing style and school/logo choice to explicit answers. Verify official provenance for any fetched logo. For built-in covers, the course name is larger than 课程报告. Inspect long titles, identity rows and date on one page.
+- Match the recorded template, format, writing style and school/logo choice to explicit answers. Verify official provenance for any fetched logo. For built-in covers, the course name is larger than 课程报告. Check that all Han characters on each cover title line use the intended face and weight. Inspect long titles, identity rows and date on one page. Leave identity placeholders blank when selected. After page insertions verify both neighbors against the base PDF, then check blank pages, the contents and page numbers.
 - Body tables use black rules on white with the numbered title above and no blue shading. Verify caption order and repeated headers on page breaks.
 - Apply the [type-specific writing checks](report-archetypes.md). Locate each criterion in the built artifact and answer its review question using actual evidence. A matched phrase does not grade the report.
 - Topic matches the assignment.
@@ -155,10 +155,10 @@ For each requested vector, compare the generated reference, native render and fi
 
 ### Deliverables
 
-- Selected output exists: DOCX, or PDF plus the LaTeX/Typst source project.
+- Deliver the PDF and the matching editable file. Use DOCX for Word and a rebuildable source ZIP for LaTeX or Typst. Check the local images, bibliography and template dependencies in the archive.
 - Final artifact identity matches the checked build; user is reminded to review.
 - For substantial reports, independent review follows the enabled, available settings in `multi-agent-workflow.md`; small edits use self-review. State which actually ran, on which build, and any unavailable checks without duplicating the full review.
-- PDF exists if required or useful for QA.
+- For [browser review](live-review.md), verify explicit completion and that the delivered PDF hash equals the approved version. Keep session data, local credentials and build logs out of the final folder.
 - Source draft exists when a source-first workflow was used.
 - References file exists when citations were used.
 - Image attribution file exists when figures were inserted.
