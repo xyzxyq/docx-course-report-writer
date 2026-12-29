@@ -13,7 +13,7 @@ For native formats the main agent must author or edit the appropriate native sou
 
 ## Probe only the selected route
 
-Use the Python interpreter that contains the report dependencies (python-docx, Pillow, and a PDF renderer such as pypdfium2). Do not assume `python` and `python3` resolve to the same environment.
+Use Python 3.10+ with `python-docx>=1.2` for Word documents and comments, Pillow for image operations, pypdfium2 for PDF checks and PyMuPDF for vector insertion. The [README](../README.md#verification) includes a setup command. Do not assume `python` and `python3` resolve to the same environment.
 
 ```sh
 python scripts/check_environment.py --format docx --require docx --json
@@ -33,7 +33,7 @@ python scripts/route_report_output.py --intake work/answers.json --format docx -
 python scripts/qa_docx_report.py --docx output/report.docx --require-toc --require-cover --require-body-page-start-1
 ```
 
-To cite external works, place `{{REFERENCES}}` on its own line and supply `--refs` with the verified bibliography. With no external citations, omit `--refs` and `{{REFERENCES}}`. Keep local file evidence out of the reference list. See [source rules](source-quality.md#project-evidence). For a supplied DOCX pass `--template` and follow [template fidelity](template-fidelity.md). For the built-in cover, `--school-logo` takes a verified local PNG/JPEG. Use `--table-style grid` only for black full borders. For centered chapter-numbered captions put `表题：标题文字` immediately above the Markdown table. For [editable code](code-blocks.md), add `代码题：标题文字` above a fenced block and specify the language in the fence. Body-table counts exclude the built-in metadata and code layout tables. Logo images are excluded from body figure counts.
+To cite external works, place `{{REFERENCES}}` on its own line and supply `--refs` with the verified bibliography. With no external citations, omit `--refs` and `{{REFERENCES}}`. Keep local file evidence out of the reference list. See [source rules](source-quality.md#project-evidence). For a supplied cover pass `--template`. An approved replaceable sample **suffix** also needs `--sample-start "第一章 示例"` during build and fidelity QA. For a local change to an existing document use [scoped revision](revision.md). Follow [template fidelity](template-fidelity.md). For the built-in cover, `--school-logo` takes a verified local PNG/JPEG. Use `--table-style grid` only for black full borders. For centered chapter-numbered captions put `表题：标题文字` immediately above the Markdown table. For [editable code](code-blocks.md), add `代码题：标题文字` above a fenced block and specify the language in the fence. Body-table counts exclude the built-in metadata and code layout tables. Logo images are excluded from body figure counts.
 
 ## Start a native report
 
@@ -52,8 +52,8 @@ python scripts/route_report_output.py --intake work/answers.json --format typst 
 - `--timeout` is a positive number of seconds, default 300.
 - `--output` must have the correct extension: `.pdf` for native formats, `.docx` for DOCX. It is not silently renamed.
 - Existing output files require `--force`. Builds happen in a fresh temporary workspace; failed builds preserve previous output. No pre-existing source-named output folder is deleted.
-- Successful native builds retain a unique `<output-stem>-sources-*` snapshot and its sibling `.log` compiler transcript beside the PDF. Deliver this with any required environment/build instructions; its presence alone does not prove reproducibility on another host.
-- The selected output directory (when nested below the source root), prior same-output snapshots, `.git`, `__pycache__` and `._*` are excluded. Keep input files out of the output directory. Symlinks are rejected; provide a self-contained project instead.
+- The router collects actual inputs with Typst `--deps` (JSON input list) or TeX `.fls` plus latexmk's bibliography records. Use a trusted project with relative paths. Hidden files, the selected intake record, common private key files and prior output directories are excluded. Symlinks are rejected. The build fails if an input resolves back into the original project tree or to the intake record. Standard LaTeX builds disable rc files and shell escape. Special toolchains need their own verified route.
+- The router copies only local compiler inputs into a new project, builds again there and publishes the second PDF and `<stem>-sources-*` directory. Both compilations must succeed with the same local inputs. The timeout applies per compilation. Check the dependency list manually for intentionally read private data, absolute paths and licensed assets. System fonts, external packages and tools are not bundled. Document versions and supply separately requested editable originals (e.g. PPTX) outside the compile tree. Keep the sibling log private because it can include local paths.
 - Compilation must create a fresh PDF. Success means compiled, not reviewed. Font, reference, semantic and page checks still follow.
 
 The existing DOCX CLI remains available with all its original template flags. The new router offers a common subset; do not assume it supports every legacy option. DOCX router output remains pending office field/layout verification until the office export is checked.

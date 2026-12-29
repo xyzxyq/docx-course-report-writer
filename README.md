@@ -1,149 +1,190 @@
-<p align="center"><img src="assets/logo.png" width="80" alt="Course Report Writer"></p>
-
+<p align="center"><img src="assets/logo.png" width="68" alt="Course Report Writer 项目标识"></p>
 <h1 align="center">Course Report Writer</h1>
+<p align="center"><strong>用实验记录写清结果，按老师批注改稿，交付可编辑的中文课程报告。</strong></p>
+<p align="center"><a href="README.en.md">English</a> · <a href="#quick-start">上手</a> · <a href="#feedback">改稿</a> · <a href="#figures">图表</a> · <a href="#demo">版式</a> · <a href="#verification">验证</a></p>
 
-<p align="center">把任务书、课程材料和实验记录整理成可编辑、可核验的中文报告。</p>
-<p align="center"><a href="README.en.md">English</a> · <a href="#quick-start">快速开始</a> · <a href="#demo">封面与表格</a> · <a href="#verification">验证范围</a> · <a href="#star-history">Star History</a></p>
+[![会议室预约和机器人路径规划的真实报告页，展示时间轴、结构图、公式、代码和三线表](docs/previews/report-gallery.png)](examples/robot-path-report/report.pdf)
 
-这个 Codex 技能最初是为了应付一个学期写不完的课程报告。现在支持实验报告、课程论文、项目报告与文献综述。可以沿用老师给的模板，也可以从内置 DOCX、LaTeX 或 Typst 模板开始。
+<p align="center">会议室预约　<a href="docs/sample-report.docx">可编辑 Word</a> · <a href="docs/sample-report.pdf">4 页 PDF</a><br>机器人路径　<a href="examples/robot-path-report/robot.pptx">插图 PPTX</a> · <a href="examples/robot-path-report/report.pdf">5 页 PDF</a></p>
+
+这个 Codex 技能最初是为了应付一个学期写不完的课程报告。现在，无论是实验报告、课程论文、项目报告还是文献综述，都可以从一份学校模板、一组测试记录，或者一份老师刚批过的 Word 文档开始。
+
+<p align="center">
+  <img src="assets/coursework-overload.jpg" width="44%" alt="我怎么不记得有这么多作业？">
+  <img src="assets/coursework-done.jpg" width="39%" alt="我作业写完了">
+</p>
+
+- **从头写**　读任务书，按评分细则组织篇幅。用真实数据解释结果，指出哪些结论还缺证据。
+- **接着改**　指定小节或批注，保留原稿和未要求修改的内容。只想检查时，也可以让它列出问题和页码。
+- **交付可编辑的文件**　保留 Word 文档，或拿到 LaTeX / Typst 源码和 PDF。图表、代码和参考文献可以继续改。
 
 <a id="quick-start"></a>
 
-## 快速开始
+## 开始使用
 
-**推荐使用 GPT-6.3 Astra high。** 在 Codex 中选择 GPT-6.3 Astra，推理强度设为 `high`。这是本项目编写完整报告、设计插图和复核排版时的首选配置。技能会沿用你选定的模型。
-
-首次安装时，将本仓库放入 Codex 的技能目录。已经安装过的用户请先保留本地修改，再更新现有副本。
+首次安装，在终端运行以下命令。已有副本请先保留本地修改。
 
 ```sh
 git clone https://github.com/xyzxyq/docx-course-report-writer.git ~/.codex/skills/docx-course-report-writer
 ```
 
-在 Codex 中输入下面的请求，并附上可用的材料。
+在 Codex 中附上材料，点名 `$docx-course-report-writer`。可以直接试试这两种请求。
 
-> 使用 $docx-course-report-writer，根据任务书和实验记录完成《智能系统分析与设计》课程报告。正文约 3500 字，需要 PDF。请先确认模板和写作要求。
+> 用 $docx-course-report-writer，根据任务书、实验日志和评分表写一份 3500 字左右的实验报告。用学校 Word 模板，保留封面，正式文风。不用 AI 生图，用实测数据画结果图。重点分析失败用例。
 
-### 动笔前会问什么
+> 用 $docx-course-report-writer，只根据老师的批注修改第 2.2 节，保留其他内容和原批注。给我修改后的 Word、PDF 和改动说明。
 
-技能会先读已提供的材料，集中询问本份报告尚未确定的选项。必答项缺失时等待回复，修改同一份报告时只补问变化或缺失的部分。只读审查和维护技能无需填问卷。
+新建时只补问缺少的选择。修订现稿时沿用未涉及的设置。**只想看效果？** 下载[带批注的练习稿](examples/feedback/draft.docx)，使用第二条请求。
 
-| 要确认的事项 | 可以怎样回答 |
-|---|---|
-| 参考模板与要求 | 上传学校模板、评分细则、参考报告，或选内置模板。注明哪些要求必须遵守 |
-| 交付格式 | Word 文档、LaTeX 或 Typst。只指定 PDF 时还会确认可编辑源格式 |
-| 内容表述风格 | 正式学术、实验纪实、第一人称课程心得、沿用样稿或自定义 |
-| 封面与校徽 | 沿用原封面、自备校徽、提供学校全称从官网获取，或不使用校徽 |
-| 内置 AI 示意图 | 选择是否使用。启用后确认张数和矢量需求。可指定张数或明确授权按需决定 |
+<details>
+<summary>模板、校徽、文风和 AI 插图怎么选？</summary>
 
-也可以在第一条消息中给齐要求，省去往返。
+- 有学校模板就附上，并说明哪些格式必须遵守。无模板可选内置版式。新建报告只要求 PDF 时，还需确定可编辑源格式。
+- 可选正式学术、实验纪实、第一人称心得或沿用样稿。个人经历和实验结果需要材料支持。
+- 封面可保留原样、自备校徽、按学校全称从官网核实获取，或不放校徽。[查看校徽与隐私规则](references/intake-and-run-record.md)
+- 使用内置 AI 插图需明确授权、最终张数和是否需要矢量版。也可授权按需决定张数。说“先给我看预览”就会等你确认再复现。禁用 AI 生图仍可直接绘制数据图、时间轴或流程图。纯文字要求优先。
+- 本项目偏好 GPT-6.3 Astra、推理强度 `high`。沿用你在宿主中选择的模型，复杂任务可以按需启用或关闭[协作](references/multi-agent-workflow.md)。
 
-> 用内置 LaTeX 模板，正式学术风格，不放校徽。用内置生图做 2 张方法示意图，需要可编辑的矢量版，按 PPTX 复现。交付 PDF 和完整源码包。
+</details>
 
-选择官网校徽后，智能体会核实学校、校区和官方来源，下载到本地并记录出处。遇到同名学校、身份不明或素材不可用时会补问。已有合规校徽时不重复插入。校徽、实测曲线、原始截图均不计入 AI 示意图配额。详见[启动与校徽规则](references/intake-and-run-record.md)。
+<a id="feedback"></a>
 
+## 一条批注，改好一段分析
+
+[4 页预约报告](docs/sample-report.pdf)的第六组测试中，申请时段为 09:30 至 11:30，完整覆盖了 10:00 至 11:00 的已有预约。老师在练习稿上留下了一条批注。
+
+> 请用第六组解释为什么只检查端点会漏判，并说明差异。
+
+**修改前**　读者只能看到“有效”，看不出哪条规则经受了检验。
+
+[![修改前的第 2.2 节只笼统评价方法有效](docs/previews/feedback-draft.png)](examples/feedback/draft.docx)
+
+**修改后**　两个端点均落在已有预约之外，实际重叠却有 60 分钟。这一组输入就能说明为什么要计算交集。
+
+[![修改后的第 2.2 节解释了第六组反例和交集时长](docs/previews/feedback-revised.png)](examples/feedback/revised.docx)
+
+这次只改了一个正文段落。原文件、批注、表格和图片都保留了。LibreOffice 导出前后均为 4 页，前 3 页像素一致。[带批注的 PDF](examples/feedback/revised.pdf) · [对照修改记录](examples/feedback/edits.json) · [复现这次改稿](examples/feedback/README.md)
+
+### 从评分要求找到正文证据
+
+同一份报告可以检查两遍。写之前分配篇幅，写完再找每项要求对应的文字、数据和解释。下表使用**演示权重**分配 800 字，定位结果不代表教师评分。
+
+| 要求 | 字数 | 成稿中如何回答 |
+|---|---:|---|
+| 边界定义 | 120 | `1.1` 为什么前一场结束时，下一场可以开始？ |
+| 计算方法 | 160 | `1.2` 如何区分无效输入与零重叠？ |
+| 实验对照 | 200 | `2.1` 同一笔原始预约，七组申请分别得到什么结果？ |
+| 反例分析 | 240 | `2.2` 哪一组会让端点判断失效？ |
+| 适用条件 | 80 | `2.3` 这些测试能说明并发写入安全吗？ |
+
+[查看演示评分表](examples/sample-report/checks.json) · [运行七组用例](examples/sample-report/booking.py) · [核对结果 CSV](examples/sample-report/results.csv) · [不同报告怎么写](references/report-archetypes.md)
+
+<a id="figures"></a>
+
+## 同一篇报告，三种画法
+
+[《室内移动机器人的路径规划》](examples/robot-path-report/report.pdf)只有 5 页。读者先要看懂机器人的结构，再判断机身能否穿过货架，最后权衡绕行的代价。
+
+### 先看结构，保留可编辑部件
+
+| 概念原稿 | 可编辑 PPTX |
+|:---:|:---:|
+| [<img src="examples/robot-path-report/reference.png" width="320" alt="机器人剖面概念原稿">](examples/robot-path-report/reference.png) | [<img src="docs/previews/robot.png" width="320" alt="机器人部件和标注的实际导出">](examples/robot-path-report/robot.pptx) |
+
+图 1.1 用 13 组原生对象重建，保留轮组遮挡、机身层次和四处标注。你可以在 PPTX 里改文字和部件颜色。结构示意不作为实物尺寸依据。
+
+[实际提示词](examples/robot-path-report/prompt.txt) · [可编辑 PPTX](examples/robot-path-report/robot.pptx) · [矢量 PDF](examples/robot-path-report/latex/figures/robot.pdf) · [复现过程](examples/robot-path-report/README.md)
+
+### 再看路径，坐标决定轮廓
+
+<p align="center"><a href="examples/robot-path-report/latex/figures/routes.tex"><img src="docs/previews/routes.png" width="620" alt="按原始坐标绘制的直行路径、绕行路径与障碍物膨胀区域"></a></p>
+
+灰块为货架，橙色虚线圈出考虑机身半径后中心不能进入的区域。图 3.1 直接由 [TikZ 坐标](examples/robot-path-report/latex/figures/routes.tex)绘制。
+
+### 最后看数据，差一厘米会怎样？
+
+<p align="center"><a href="examples/robot-path-report/clearance.pdf"><img src="docs/previews/clearance.png" width="690" alt="四个机身半径下，直行与绕行净间隙的配对图，直行在 0.30 米时触及零线"></a></p>
+
+半径从 0.29 m 增至 0.30 m，直行的净间隙从 1 cm 变为零。按本算例的接触判定规则，直行已不可通过。绕行仍有 0.733 m 的间隙，但要多走约 3.003 m。
+
+这是根据表 3.1 补绘的结果图。可以从 CSV 复算八个点，再用图中刻度反查坐标。数值来自几何计算，未进行实车测试。环境中有 PlotProof 时优先用于实验结果图。
+
+[原始 CSV](examples/robot-path-report/latex/results.csv) · [可编辑 SVG](examples/robot-path-report/clearance.svg) · [矢量 PDF](examples/robot-path-report/clearance.pdf) · [绘图源码](examples/robot-path-report/clearance.py) · [独立核验](tests/test_clearance_figure.py)
+
+<a id="previews"></a>
 <a id="demo"></a>
 
-## 三种格式的实际输出
-
-三种封面均采用长题目和三人署名，姓名和学号为示例。点击封面或「三线表」查看原图。
+## 三种版式，按交付要求选
 
 <div align="center">
 
-| LaTeX | Typst | DOCX |
+| Word | LaTeX | Typst |
 |:---:|:---:|:---:|
-| [<img src="docs/previews/latex-cover.png" width="168" alt="LaTeX 封面">](docs/previews/latex-cover.png) | [<img src="docs/previews/typst-cover.png" width="168" alt="Typst 封面">](docs/previews/typst-cover.png) | [<img src="docs/previews/docx-cover.png" width="168" alt="DOCX 封面">](docs/previews/docx-cover.png) |
-| [三线表](docs/previews/latex-table.png) | [三线表](docs/previews/typst-table.png) | [三线表](docs/previews/docx-table.png) |
+| [<img src="docs/previews/docx-cover.png" width="180" alt="Word 多人封面">](docs/previews/docx-cover.png) | [<img src="docs/previews/latex-cover.png" width="180" alt="LaTeX 多人封面">](docs/previews/latex-cover.png) | [<img src="docs/previews/typst-cover.png" width="180" alt="Typst 多人封面">](docs/previews/typst-cover.png) |
+| [三线表](docs/previews/docx-table.png) | [三线表](docs/previews/latex-table.png) | [三线表](docs/previews/typst-table.png) |
 
 </div>
 
-内置封面将**课程名称设为 26 pt**，“课程报告”为 18 pt，具体题目为 16 pt。长题目独立换行，副标题从破折号处另起一行。校徽等比缩放，封面和目录不显示正文页码。
+- **[Word / WPS](references/template-fidelity.md)**　适合学校指定 DOCX 和多人协作。先复制模板，识别封面表格、页眉页脚和可替换范围。复杂修订及最终分页在目标软件中检查。
+- **[LaTeX](skill-assets/latex/main.tex)**　适合公式、编号、交叉引用和较长的课程论文。默认 XeLaTeX、latexmk、BibTeX。
+- **[Typst](skill-assets/typst/main.typ)**　适合快速预览和迭代。需支持 JSON 依赖清单的 Typst CLI 及中英文字体。
 
-正文表格使用白底黑色三线表，表题居上，图题居下。顶线和底线 1.5 pt、表头分隔线 0.75 pt，参考[广西医科大学论文规范](https://yjs.gxmu.edu.cn/tzxw/tzgg/P020220527598139251134.pdf#page=12)。需要完整边框时可指定黑色网格。学校强制规范优先。
+三种内置版式都支持长题目、多人署名、独立目录、正文从第 1 页开始、黑色三线表和[可编辑代码块](references/code-blocks.md)。明确的学校要求优先。LaTeX 和 Typst 会用编译器记录筛选源码，在新目录复建后交付 PDF。
 
-### 选择合适的交付格式
+<p align="center"><a href="examples/robot-path-report/latex/projection.py"><img src="docs/previews/latex-code.png" width="600" alt="报告第 4 页的可编辑 Python 代码，含题名、语言、行号和中文注释"></a></p>
 
-| 格式 | 适用场景与交付要求 |
-|---|---|
-| [DOCX](references/chinese-docx-style.md) | 适合 Word/WPS 协作或套用学校模板。用 Python 和 python-docx 生成可编辑文档，在目标软件中更新域并核对分页。 |
-| [LaTeX](skill-assets/latex/main.tex) | 适合公式、交叉引用和长篇论文。需要 XeLaTeX、latexmk、BibTeX 和中文 TeX 包。交付 PDF 和源码。 |
-| [Typst](skill-assets/typst/main.typ) | 适合快速编译和预览。需要 Typst CLI 和匹配的中英文字体。交付 PDF 和源码。 |
+### 同一段综述，三种实际排版
 
-Word 模板无法自动无损转换到其他格式。用户提供的文件先复制再编辑。需要适配时，先确认学校要求与允许调整的范围。参见[模板保真](references/template-fidelity.md)和[原生模板配置](references/native-templates.md)。
+[多智能体协作研究综述](examples/multiagent-report/README.md)在三种格式下使用相同的正文和 14 条参考文献。点击预览打开相应文件，比较段落、行距和引文。历史 Word 样例的目录仍需更新。
 
-## 插图与项目报告
+| Word | LaTeX | Typst |
+|:---:|:---:|:---:|
+| [<img src="examples/multiagent-report/previews/docx-body.png" width="210" alt="综述的 Word 正文">](examples/multiagent-report/report.docx) | [<img src="examples/multiagent-report/previews/latex-body.png" width="210" alt="综述的 LaTeX 正文">](examples/multiagent-report/report-latex.pdf) | [<img src="examples/multiagent-report/previews/typst-body.png" width="210" alt="综述的 Typst 正文">](examples/multiagent-report/report-typst.pdf) |
 
-智能体会主动找出值得画的关系，绘制、插入并解释插图。例如[预约系统样例](docs/sample-report.pdf)用时间轴展示相邻时段和重叠时段的差别。关闭内置生图仍可绘制程序图和真实数据图。可指定纯文字或限制总图数。
+[核对 14 条引文](examples/multiagent-report/references-ledger.json) · [编辑协作结构图](examples/multiagent-report/figures/collaboration.pptx) · [LaTeX 源码](examples/multiagent-report/latex/main.tex) · [Typst 源码](examples/multiagent-report/typst/main.typ)
 
-**先判断画法。** 精确几何、时间轴和模块关系直接用 TikZ、PPTX 原生形状或程序绘制。复杂部件的遮挡和内部构造适合在授权后生成概念插图。若用户明确授权按需决定，全部适合直接画时可以零次生图。指定张数时先匹配合适的题材，有冲突先说明。参见[选型与提示词示例](references/academic-figure-examples.md)。
+<details>
+<summary>更多成稿、引文和版式细节</summary>
 
-### 《智能系统分析与设计》实测
+- [预约时间轴](docs/previews/intervals.png) · [PPTX](examples/sample-report/assets/intervals.pptx) · [矢量 PDF](examples/sample-report/assets/intervals.pdf) · [报告草稿](examples/sample-report/report-draft.md)
+- [深度学习报告 PDF](docs/deep-learning-architecture-report-demo.pdf) · [DOCX](docs/deep-learning-architecture-report-demo.docx) · [注意力示意图](docs/ai-prompting-one-pass-attention-demo.png) · [训练流程图](docs/ai-prompting-training-flow-demo.png) · [TikZ 源码](docs/tikz-chinese-training-flow-demo.tex)
+- 内置封面课程名 26 pt、报告类型 18 pt、题目 16 pt。三线表顶线和底线 1.5 pt、表头分隔线 0.75 pt，参考[广西医科大学论文规范](https://yjs.gxmu.edu.cn/tzxw/tzgg/P020220527598139251134.pdf#page=12)。支持黑色全框表。
+- 默认按 GB/T 7714-2015 处理数字顺序引文，核对外部来源和正文论断。项目源码、测试日志和截图只作核验依据。没有外部引文且无强制要求时省略文献章。[文献规则](references/source-quality.md)
 
-[5 页报告](examples/robot-path-report/report.pdf)的图 1.1 用内置生图解释机器人内部结构，再用 13 组原生对象复现。图 3.1 用 TikZ 按货架和折线路径的坐标直接绘制。可对照[原稿、实际提示词与复建方法](examples/robot-path-report/README.md)、[可编辑 PPTX](examples/robot-path-report/robot.pptx)和[矢量 PDF](examples/robot-path-report/latex/figures/robot.pdf)。
-
-<p align="center">
-  <a href="docs/previews/robot.png"><img src="docs/previews/robot.png" width="384" alt="机器人结构图的 PPTX 导出"></a>
-</p>
-
-### 代码块排版
-
-三种内置格式都支持[正式代码块](references/code-blocks.md)。题名与语言置顶，按章编号，浅灰底和细线区分正文。源行有行号，自动折行不重复编号。[示例报告第 4 页](examples/robot-path-report/report.pdf)直接引用算例运行时使用的 Python 文件。
-
-<p align="center">
-  <a href="docs/previews/latex-code.png"><img src="docs/previews/latex-code.png" width="560" alt="LaTeX 代码 2.1"></a>
-</p>
-
-### 会议室预约时段对比
-
-<p align="center">
-  <a href="docs/previews/intervals.png"><img src="docs/previews/intervals.png" width="512" alt="预约时段对比图"></a>
-</p>
-
-[可编辑 PPTX](examples/sample-report/assets/intervals.pptx) · [单图 PDF](examples/sample-report/assets/intervals.pdf) · [示例报告 DOCX](docs/sample-report.docx)。此图基于示例程序的输入和返回值绘制，演示原生对象重建与矢量插入。
-
-内置生图需要矢量版时，先生成参考图，再逐张[高保真重建](references/ppt-figure-reconstruction.md)。推荐交付可编辑 PPTX 与矢量 PDF，也可指定 SVG 等格式。按同尺寸对照原图、复现图和实际报告，检查文字、箭头、布局与矢量保留情况。选择位图时直接插入审核通过的原图。
-
-**本项目的文件不进参考文献。** 源码、README、配置和日志用于核验实现与结果，路径和行号留在工作记录。文末只列正文实际引用并核实的外部文献。没有外部引文且无强制要求时省略整章。见[正反例与检查方法](references/source-quality.md#project-evidence)。
-
-## 写作与交付检查
-
-1. 对照任务书整理评分点、可用证据和缺口。实验结果来自真实记录，观点和推断分别表述。引文核对原始出处，默认采用 GB/T 7714-2015。
-2. 只使用与任务相关的工具。复杂报告可按需分工，允许关闭[协作](references/multi-agent-workflow.md)。未启用 AI 生图时仍可使用实测曲线和已有插图。
-3. 构建后检查实际渲染页面，重点核对封面、目录与正文页码、图表、公式和引文。修复后复验受影响的部分。没有通过的检查单独说明。
+</details>
 
 <a id="verification"></a>
 
-## 本地运行与验证
+## 自己跑一次验证
 
-脚本使用 Python 3.10+。只需安装所选格式的依赖。以下为仓库根目录下的测试命令。
+使用 Python 3.10+。安装依赖后，下面两条检查命令直接读取仓库成稿，无需联网、生图或调用模型。
 
 ```sh
-python -m pip install python-docx Pillow pypdfium2 PyMuPDF
+python -m pip install "python-docx>=1.2" Pillow pypdfium2 PyMuPDF
+python scripts/qa_report.py examples/sample-report/checks.json docs/sample-report.docx
+python scripts/qa_report.py examples/robot-path-report/checks.json examples/robot-path-report/report.pdf
+```
+
+第一份样例应定位 5 个评分项、7 行表格和 1 条正文数值，第二份应定位 2 个评分项、8 行表格和 1 条正文数值。两次输出的 `failures` 都应为空。可将第一条检查的输入换成 `examples/feedback/draft.docx`，观察缺失的反例分析。
+
+<details>
+<summary>构建三种样例、更新目录与运行测试</summary>
+
+从仓库根目录执行。使用新输出路径，独立命令不需要填写问卷。正式使用时由智能体维护[工作记录](references/intake-and-run-record.md)，样例内容和身份信息需替换。
+
+```sh
+python scripts/route_report_output.py --format docx --draft examples/sample-report/report-draft.md --root examples/sample-report --course "软件开发实践" --title "会议室预约系统的时段冲突判定" --output output/report.docx
+python scripts/preview_docx.py output/report.docx output/checked
+python scripts/route_report_output.py --format latex --source skill-assets/latex/main.tex --output output/latex.pdf
+python scripts/route_report_output.py --format typst --source skill-assets/typst/main.typ --output output/typst.pdf
 python -m unittest discover -s tests -v
 ```
 
-在技能流程中，智能体记录已确认的选择，运行 [report_intake.py](scripts/report_intake.py) 并将同一记录传给构建路由。用户无需手写 JSON。独立的底层命令仍可用于无交互测试。下面的命令仅编译示例，提交前必须替换元数据、正文和样例材料。
-
-```sh
-python scripts/route_report_output.py --format latex --source skill-assets/latex/main.tex --output output/latex.pdf
-python scripts/route_report_output.py --format typst --source skill-assets/typst/main.typ --output output/typst.pdf
-python scripts/route_report_output.py --format docx --draft examples/sample-report/report-draft.md --root examples/sample-report --course "软件开发实践" --title "会议室预约系统的时段冲突判定" --output output/report.docx
-python scripts/preview_docx.py output/report.docx output/checked
-```
-
-最后一条命令需要 LibreOffice 和中文字体，仅处理新生成、包含内置封面和自动目录的 DOCX。它在新目录中创建副本，根据 PDF 大纲与正文页脚回填目录，再导出验证。原文件保持不变。Word/WPS 的实际外观仍需在目标软件中检查。
-
-[测试记录](docs/verification-2026-12-18.md) · [环境与导出命令](references/output-formats.md) · [Windows Word 更新域](references/windows-word-fields.md) · [验收清单](references/report-qa-checklist.md) · [平台支持](docs/platform-support.md)
-
-<details>
-<summary>旧版完整报告与插图案例</summary>
-
-- [多智能体协作研究综述](examples/multiagent-report/README.md)包含三种格式、原始文献清单和可编辑插图。旧版 DOCX 预览的目录仍待更新。
-- [深度学习课程报告 PDF](docs/deep-learning-architecture-report-demo.pdf) · [可编辑 DOCX](docs/deep-learning-architecture-report-demo.docx)
-- [AI 架构示意图](docs/ai-prompting-one-pass-attention-demo.png) · [训练流程示意图](docs/ai-prompting-training-flow-demo.png) · [TikZ 源码](docs/tikz-chinese-training-flow-demo.tex)
-
-这些是历史样例。当前封面和表格以本页上方预览为准。
+预览命令只适用于内置封面和自动目录的新建 DOCX，需要 LibreOffice 和中文字体。它在副本中回填目录，复核 PDF 大纲和页脚。LibreOffice 无法证明 Word/WPS 分页一致。没有相应编译器时请留意测试跳过项。
 
 </details>
+
+[本轮实测](docs/verification-2026-12-29.md) · [模板与插图实测](docs/verification-2026-12-18.md) · [构建命令](references/output-formats.md) · [Windows Word 更新域](references/windows-word-fields.md) · [验收清单](references/report-qa-checklist.md) · [平台支持](docs/platform-support.md)
 
 ## Star History
 

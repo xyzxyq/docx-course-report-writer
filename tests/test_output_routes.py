@@ -22,11 +22,17 @@ class OutputRoutesTest(unittest.TestCase):
 
     def fake_compile(self, cmd, cwd=None, **kwargs):
         if 'compile' in cmd:
+            names = [Path(cmd[-2]).name]
+            if (cwd / "../asset.txt").is_file():
+                names.append("../asset.txt")
+            Path(cmd[cmd.index("--deps") + 1]).write_text(json.dumps({"inputs": names}))
             target = Path(cmd[-1])
             if not target.is_absolute():
                 target = Path(cwd) / target
         else:
             target = Path(next(x.split('=', 1)[1] for x in cmd if x.startswith('-outdir='))) / (Path(cmd[-1]).stem + '.pdf')
+            target.with_suffix('.fls').write_text('INPUT ' + cmd[-1])
+            target.with_suffix('.fdb_latexmk').write_text('')
         target.write_bytes(b'%PDF-1.7\nnew artifact\n%%EOF')
 
     def test_missing_format_does_not_default_to_docx(self):
@@ -138,8 +144,16 @@ class OutputRoutesTest(unittest.TestCase):
             src.write_text('hello')
             with patch.object(router.shutil, 'which', return_value='/fake/engine'), patch.object(router, '_run', side_effect=self.fake_compile) as run:
                 self.call('--format', 'latex', '--source', src, '--output', root / 'result.pdf', '--latex-engine', 'pdflatex')
+                self.assertEqual(run.call_count, 2)
                 self.assertIn('-pdf', run.call_args.args[0])
                 self.assertNotIn('-pdflatex', run.call_args.args[0])
+
+    def test_docx_probe_checks_the_comment_api(self):
+        with patch("docx.document.Document", object):
+            result = env._check_docx_route()
+            self.assertFalse(result["available"])
+            self.assertIn("python-docx>=1.2", result["status"])
+        self.assertTrue(env._check_docx_route()["available"])
 
     def test_failed_version_probe_is_unavailable(self):
         failure = subprocess.CompletedProcess(['typst'], 1, '', 'broken')

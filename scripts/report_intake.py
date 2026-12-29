@@ -9,22 +9,46 @@ from pathlib import Path
 def questions(record: dict) -> dict[str, str]:
     if not isinstance(record, dict):
         raise ValueError("Expected a JSON object with explicit report choices")
+    task = record.get("task", "create")
+    if task not in ("create", "review", "revise", "polish", "layout", "comments", "convert"):
+        raise ValueError("Unknown report task")
+    if task == "review":
+        return {}
     missing = {}
-    if record.get("template") not in ("provided", "builtin", "existing", "none"):
+    new = task == "create"
+    if not new and (not isinstance(record.get("scope"), str) or not record["scope"].strip()):
+        missing["scope"] = "需要处理哪份现稿、哪些内容？"
+    converting_docx = task == "convert" and record.get("format") == "docx"
+    if converting_docx and record.get("template") not in ("provided", "builtin", "none"):
+        missing["template"] = "转换为 Word 时请指定目标模板、内置版式或无封面。"
+    elif (new or "template" in record) and record.get("template") not in ("provided", "builtin", "existing", "none"):
         missing["template"] = "有学校模板、格式要求或参考报告吗？可上传、发链接，或选用内置模板。"
     if record.get("format") not in ("docx", "latex", "typst"):
         missing["format"] = "交付 DOCX、LaTeX 还是 Typst？"
-    if not isinstance(record.get("style"), str) or not record["style"].strip():
+    if new and (not isinstance(record.get("style"), str) or not record["style"].strip()):
         missing["style"] = "希望怎样表述？正式学术、实验纪实、课程心得、沿用样稿或自定义？"
     logo = record.get("logo")
-    if logo not in ("official", "provided", "preserve", "none") or (
-        logo == "preserve" and record.get("template") not in ("provided", "existing")
+    if (new or "logo" in record) and (
+        logo not in ("official", "provided", "preserve", "none")
+        or (logo == "preserve" and record.get("template") not in ("provided", "existing")
+            and (new or converting_docx or "template" in record))
     ):
         missing["logo"] = "封面沿用原样、使用自备校徽、按学校全称去官网查找，还是不加校徽？"
     if record.get("format") == "docx" and record.get("template") == "none" and logo in ("provided", "official"):
         missing["template"] = "插入校徽需要封面，请确认选用内置封面还是已有模板。"
     if logo == "official" and (not isinstance(record.get("school"), str) or not record["school"].strip()):
         missing["school"] = "学校全称是什么？如有分校或同名学校，请注明校区或官网。"
+    if task in ("layout", "convert") and record.get("ai") is True:
+        raise ValueError("Use a separate illustrated revision for new AI content")
+    if not new and "ai" not in record:
+        if {"count", "ppt", "vector", "vector_format"}.intersection(record):
+            raise ValueError("Missing explicit AI illustration choice")
+        return missing
+    return {**missing, **illustration_questions(record)}
+
+
+def illustration_questions(record):
+    missing = {}
     if type(record.get("ai")) is not bool:
         missing["ai"] = "复杂形态或剖面需要内置生图吗？简单几何和流程图会直接绘制。"
     elif record["ai"]:
@@ -51,6 +75,8 @@ def check(path: Path, fmt: str | None = None) -> dict:
     pending = questions(answers)
     if pending:
         raise ValueError("\n".join(f"{key}: {question}" for key, question in pending.items()))
+    if fmt and answers.get("task") == "review":
+        raise ValueError("A read-only review cannot build a report")
     if fmt and answers["format"] != fmt:
         raise ValueError("Requested format differs from the confirmed intake")
     return answers

@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from docx import Document
+
+from qa_references import citation_matches, citation_problems
 from docx.enum.section import WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
@@ -24,7 +26,6 @@ SOURCE_PREFIX = "图片来源："
 WIDTH_PREFIX = "图片宽度："
 DEFAULT_TEMPLATE_PATH = Path(__file__).resolve().parents[1] / "skill-assets" / "default-course-report-template.docx"
 TOC_RIGHT_TAB_CM = 15.35
-CITATION_PATTERN = re.compile(r"\[(?:\d+(?:\s*[-,，]\s*\d+)*)\]")
 CHAPTER_NUMERALS = {
     1: "一",
     2: "二",
@@ -299,19 +300,17 @@ def parse_tokens(text: str) -> list[tuple[str, Any]]:
 
 
 def preserve_template_opening(doc: Document, keep_paragraphs: int) -> None:
-    body = doc._element.body
-    seen = 0
-    for child in list(body):
-        if child.tag.endswith("}sectPr"):
+    # An explicit cutoff counts paragraphs, not sibling cover tables and drawings.
+    paragraphs = doc.paragraphs
+    if not 0 < keep_paragraphs <= len(paragraphs):
+        raise ValueError("Invalid number of opening paragraphs")
+    for child in list(paragraphs[keep_paragraphs - 1]._p.itersiblings()):
+        if child.tag == qn("w:sectPr"):
             continue
-        if child.tag.endswith("}p"):
-            seen += 1
-            if seen <= keep_paragraphs:
-                continue
         if element_has_section_properties(child):
             clear_element_text(child)
         else:
-            body.remove(child)
+            doc._element.body.remove(child)
 
 
 def element_text(element) -> str:
@@ -336,14 +335,15 @@ def looks_like_toc_title(text: str) -> bool:
     return normalized_text(text) in {"目录", "目錄"}
 
 
-def looks_like_body_start(text: str) -> bool:
-    stripped = text.strip()
-    compact = normalized_text(stripped)
-    if re.match(r"^第[一二三四五六七八九十]+章", compact):
-        return not re.search(r"\d+$", compact)
-    if re.match(r"^\d+(?:\.\d+){0,2}\s*\S+", stripped):
-        return not re.search(r"\s+\d+$", stripped)
-    return False
+def template_prefix(doc, sample_start):
+    children = [c for c in doc._element.body if c.tag != qn("w:sectPr")]
+    if not sample_start:
+        return children
+    hits = [i for i, c in enumerate(children) if c.tag == qn("w:p") and
+            element_text(c).strip() == sample_start.strip()]
+    if len(hits) != 1 or not sample_start.strip():
+        raise ValueError("--sample-start must match exactly one approved sample paragraph")
+    return children[:hits[0]]
 
 
 def make_toc_field_paragraph(doc: Document):
@@ -399,62 +399,48 @@ def add_page_number_footer(section) -> None:
     paragraph._p.append(fld)
 
 
-def start_body_section_at_page_one(doc: Document) -> None:
-    for section in doc.sections:
-        clear_section_footer(section)
+def start_body_section_at_page_one(doc: Document, preserve_footer=False) -> None:
+    if not preserve_footer:
+        for section in doc.sections:
+            clear_section_footer(section)
     body_section = doc.add_section(WD_SECTION.NEW_PAGE)
     set_section_page_number_start(body_section, 1)
-    add_page_number_footer(body_section)
+    if not preserve_footer or not body_section.footer._element.xpath(
+            ".//w:t|.//w:instrText|.//w:fldSimple|.//w:drawing|.//w:pict|.//w:tbl"):
+        add_page_number_footer(body_section)
 
 
-def prepare_user_template_copy(doc: Document, fallback_opening_paragraphs: int, rebuild_toc: bool = True) -> dict[str, bool]:
-    """Preserve a user template's opening while replacing stale body samples.
-
-    The common report-template shape is cover -> TOC title/static TOC entries ->
-    sample body headed by 第一章/1.1. This function keeps the template opening,
-    removes old TOC entries and sample body, and inserts a real TOC field at the
-    original TOC position when possible.
-    """
-
+def prepare_user_template_copy(doc, sample_start, rebuild_toc):
+    """Append to a cover, or replace only a positively identified sample suffix."""
     body = doc._element.body
-    children = [child for child in list(body) if not child.tag.endswith("}sectPr")]
-    toc_index: int | None = None
-    body_start_index: int | None = None
-
-    for index, child in enumerate(children):
-        text = element_text(child)
-        if toc_index is None and looks_like_toc_title(text):
-            toc_index = index
+    prefix = template_prefix(doc, sample_start)
+    toc = next((c for c in prefix if c.tag == qn("w:p") and looks_like_toc_title(element_text(c))), None)
+    if not sample_start:
+        if toc is not None or any(p.style and p.style.name.startswith("Heading") for p in doc.paragraphs):
+            raise ValueError("Document contains headings. Specify --sample-start for a replaceable sample "
+                             "or use revise_docx.py to edit an existing report.")
+        return False
+    for child in list(body)[len(prefix):]:
+        if child.tag == qn("w:sectPr"):
             continue
-        if toc_index is not None and looks_like_body_start(text):
-            body_start_index = index
-            break
-
-    if body_start_index is None:
-        preserve_template_opening(doc, fallback_opening_paragraphs)
-        return {"auto_body_start": False, "toc_rebuilt": False, "preserved_opening": True}
-
-    toc_rebuilt = False
-    if rebuild_toc and toc_index is not None and toc_index < body_start_index:
-        for child in children[toc_index + 1 : body_start_index]:
-            if child.getparent() is not None:
-                if element_has_section_properties(child):
-                    clear_element_text(child)
-                else:
-                    body.remove(child)
-        toc_field = make_toc_field_paragraph(doc)
-        body.remove(toc_field)
-        body.insert(toc_index + 1, toc_field)
-        toc_rebuilt = True
-
-    for child in children[body_start_index:]:
-        if child.getparent() is not None:
-            if element_has_section_properties(child):
-                clear_element_text(child)
-            else:
-                body.remove(child)
-
-    return {"auto_body_start": True, "toc_rebuilt": toc_rebuilt, "preserved_opening": True}
+        if element_has_section_properties(child):
+            raise ValueError("Sample crosses section boundaries. Edit a copy in Word/WPS.")
+        body.remove(child)
+    if toc is None or not rebuild_toc:
+        return False
+    entries = prefix[prefix.index(toc) + 1:]
+    if any(c.xpath('.//w:instrText[contains(., "TOC ")]|.//w:fldSimple[contains(@w:instr, "TOC ")]')
+           for c in entries):
+        return True
+    for child in entries:
+        text = element_text(child).strip()
+        if child.tag != qn("w:p") or child.xpath(".//w:drawing|.//w:object|.//w:pict") or (
+                text and not re.search(r"\d+$", text)):
+            raise ValueError("Unrecognized content after TOC. Preserve and edit the template in Word/WPS.")
+        if text and not element_has_section_properties(child):
+            body.remove(child)
+    toc.addnext(make_toc_field_paragraph(doc))
+    return True
 
 
 def clear_document_body(doc: Document) -> None:
@@ -643,19 +629,19 @@ def add_body_paragraph(doc: Document, text: str, indent: bool = True) -> None:
     add_runs_with_citation_formatting(paragraph, text)
 
 
-def add_runs_with_citation_formatting(paragraph, text: str) -> None:
+def add_runs_with_citation_formatting(paragraph, text: str, *, bold=None) -> None:
     cursor = 0
-    for match in CITATION_PATTERN.finditer(text):
+    for match in citation_matches(text):
         if match.start() > cursor:
             run = paragraph.add_run(text[cursor : match.start()])
-            set_run_font(run, size=10.5)
+            set_run_font(run, size=10.5, bold=bold)
         citation_run = paragraph.add_run(match.group(0))
         set_run_font(citation_run, size=9.0)
         citation_run.font.superscript = True
         cursor = match.end()
     if cursor < len(text):
         run = paragraph.add_run(text[cursor:])
-        set_run_font(run, size=10.5)
+        set_run_font(run, size=10.5, bold=bold)
 
 
 def add_reference_paragraph(doc: Document, text: str) -> None:
@@ -846,8 +832,7 @@ def add_figure(
     caption_para.alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption_para.paragraph_format.keep_together = True
     caption_para.paragraph_format.space_after = Pt(6)
-    run = caption_para.add_run(caption_text)
-    set_run_font(run, size=10.5)
+    add_runs_with_citation_formatting(caption_para, caption_text)
 
     source = str(payload.get("source", "")).strip()
     if source and include_source_lines:
@@ -874,7 +859,9 @@ def add_table(doc: Document, payload: dict[str, Any], *, grid: bool = False) -> 
         title.paragraph_format.keep_with_next = True
         title.paragraph_format.space_before = Pt(12)
         title.paragraph_format.space_after = Pt(6)
-        set_run_font(title.add_run(payload["caption"]), size=10.5, color=(0, 0, 0))
+        add_runs_with_citation_formatting(title, payload["caption"])
+        for run in title.runs:
+            run.font.color.rgb = RGBColor(0, 0, 0)
 
     data = [payload["header"], *payload["rows"]]
     table = doc.add_table(rows=len(data), cols=len(data[0]))
@@ -900,7 +887,9 @@ def add_table(doc: Document, payload: dict[str, Any], *, grid: bool = False) -> 
             fmt.space_before, fmt.space_after = Pt(4), Pt(4)
             fmt.line_spacing = 1.15
             fmt.keep_with_next = index == 0
-            set_run_font(para.add_run(text), size=10.5, bold=index == 0, color=(0, 0, 0))
+            add_runs_with_citation_formatting(para, text, bold=index == 0)
+            for run in para.runs:
+                run.font.color.rgb = RGBColor(0, 0, 0)
     doc.add_paragraph().paragraph_format.line_spacing = Pt(5)
 
 
@@ -967,13 +956,27 @@ def prepare_references(tokens: list[tuple[str, Any]], refs_path: Path | None) ->
     """Resolve the optional bibliography before emitting a page break or heading."""
     if tokens and tokens[-1][0] == "h1" and is_reference_heading(tokens[-1][1]):
         tokens = [*tokens, ("references", None)]
+    body = [text for kind, text in tokens if kind == "p"]
+    for kind, data in tokens:
+        if kind == "table":
+            body.extend(cell for row in [data["header"], *data["rows"]] for cell in row)
+        if kind in ("figure", "table"):
+            body.append(data["caption"])
+    cited = any(next(citation_matches(text), None) for text in body)
     if ("references", None) not in tokens:
+        if cited or (refs_path and refs_path.read_text(encoding="utf-8-sig").strip()):
+            raise ValueError("请在正文后加入 {{REFERENCES}} 并核对 --refs。")
         return tokens
+    if tokens.count(("references", None)) != 1:
+        raise ValueError("Duplicate {{REFERENCES}}")
     entries = []
     if refs_path is not None:
         entries = [line.strip() for line in refs_path.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
-    if not entries and any(kind == "p" and CITATION_PATTERN.search(text) for kind, text in tokens):
+    if not entries and cited:
         raise ValueError("正文含引用标记但文献列表为空，请核对外部引文或移除项目文件引用。")
+    problems = citation_problems(body, entries)
+    if problems:
+        raise ValueError("\n".join(problems))
     result = []
     for kind, payload in tokens:
         if kind != "references":
@@ -993,7 +996,13 @@ def build(args: argparse.Namespace) -> None:
     report_title = infer_report_title(draft_text, args.output, args.title)
     template_path, used_default_template = resolve_template(args)
     user_template = bool(template_path and not used_default_template)
-    user_template_status = {"auto_body_start": False, "toc_rebuilt": False, "preserved_opening": False}
+    if template_path and template_path.resolve() == args.output.resolve():
+        raise ValueError("Output must not overwrite the template")
+    if args.sample_start is not None and (not user_template or not args.sample_start.strip() or
+            args.keep_template_body or args.drop_template_body or args.preserve_cover_paragraphs
+            or args.user_template_opening_paragraphs):
+        raise ValueError("--sample-start requires a supplied template and no other body selection")
+    toc_rebuilt = False
     if args.school_logo and (not used_default_template or args.keep_template_body
                              or args.preserve_cover_paragraphs or args.drop_template_cover):
         raise ValueError("--school-logo requires the built-in DOCX cover")
@@ -1007,18 +1016,16 @@ def build(args: argparse.Namespace) -> None:
                     del rels[key]
             doc.core_properties.title = report_title[:255]
             doc.core_properties.last_modified_by = ""
-        if user_template:
-            replace_text_placeholders(doc, template_value_map(args, report_title))
         if args.keep_template_body:
             pass
         elif user_template and args.drop_template_body:
             clear_document_body(doc)
         elif user_template:
-            user_template_status = prepare_user_template_copy(
-                doc,
-                args.preserve_cover_paragraphs or args.user_template_opening_paragraphs,
-                rebuild_toc=not args.no_toc,
-            )
+            cutoff = args.preserve_cover_paragraphs or args.user_template_opening_paragraphs
+            if cutoff:
+                preserve_template_opening(doc, cutoff)
+            else:
+                toc_rebuilt = prepare_user_template_copy(doc, args.sample_start, not args.no_toc)
         elif args.preserve_cover_paragraphs > 0:
             preserve_template_opening(doc, args.preserve_cover_paragraphs)
         elif used_default_template and not args.drop_template_cover:
@@ -1029,6 +1036,8 @@ def build(args: argparse.Namespace) -> None:
     else:
         doc = Document()
 
+    if user_template:
+        replace_text_placeholders(doc, template_value_map(args, report_title))
     configure_document(doc, preserve_template_formatting=user_template and not args.drop_template_body)
 
     if not args.no_toc:
@@ -1038,12 +1047,18 @@ def build(args: argparse.Namespace) -> None:
             or args.preserve_cover_paragraphs > 0
             or (used_default_template and not args.drop_template_cover)
         )
-        should_add_toc = not (user_template and user_template_status["toc_rebuilt"])
+        should_add_toc = not toc_rebuilt
         if preserved_opening and should_add_toc and not document_ends_with_section_break(doc):
             doc.add_page_break()
         if should_add_toc:
             add_toc_field(doc)
-        start_body_section_at_page_one(doc)
+        start_body_section_at_page_one(doc, preserve_footer=user_template)
+    elif (user_template and not args.keep_template_body and not args.drop_template_body
+          and not document_ends_with_section_break(doc)
+          and any(element_text(p._p).strip().endswith(("课程报告", "实验报告", "课程论文", "项目报告"))
+                  for p in doc.paragraphs)
+          and not doc._element.body.xpath('.//w:br[@w:type="page"]')):
+        start_body_section_at_page_one(doc, preserve_footer=True)
     elif used_default_template and not (args.drop_template_cover or args.keep_template_body
                                         or args.preserve_cover_paragraphs):
         start_body_section_at_page_one(doc)
@@ -1109,6 +1124,7 @@ def main() -> None:
     parser.add_argument("--template", type=Path)
     parser.add_argument("--no-default-template", action="store_true")
     parser.add_argument("--keep-template-body", action="store_true")
+    parser.add_argument("--sample-start", help="Exact first paragraph of the replaceable sample suffix")
     parser.add_argument(
         "--template-field",
         action="append",
@@ -1125,7 +1141,7 @@ def main() -> None:
     parser.add_argument(
         "--user-template-opening-paragraphs",
         type=int,
-        default=11,
+        default=0,
         help="Leading paragraphs to preserve for user-provided templates when --drop-template-body is not set.",
     )
     parser.add_argument(

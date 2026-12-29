@@ -140,14 +140,12 @@ class AIImagePromptingPolicyTest(unittest.TestCase):
     def test_main_skill_blocks_empty_ai_concept_art(self) -> None:
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
 
-        self.assertIn("information architecture", text)
-        self.assertIn("knowledge-structure-driven", text)
-        self.assertIn("named modules", text)
-        self.assertIn("directional relationships", text)
-        self.assertIn("readable final text labels", text)
-        self.assertIn("one-pass text-to-image", text)
-        self.assertIn("must be regenerated", text)
-        self.assertIn("visible text plan", text)
+        self.assertIn("(references/ai-image-prompting.md)", text)
+        guide = (ROOT / "references/ai-image-prompting.md").read_text(encoding="utf-8").casefold()
+        for requirement in ("information architecture", "knowledge-structure-driven", "named modules",
+                            "directional relationships", "readable final text labels", "one-pass text-to-image",
+                            "regenerate", "visible text plan"):
+            self.assertIn(requirement, guide)
         self.assertNotIn("text whitelist", text)
 
     def test_skill_docs_do_not_hardcode_user_home_paths(self) -> None:

@@ -28,3 +28,19 @@ latexmk -xelatex -interaction=nonstopmode -halt-on-error main.tex
 第二条命令需 PyMuPDF。它只检查对象与矢量结构。修改幻灯片后，重新导出为 `latex/figures/robot.pdf`，检查图 1.1 在报告中的文字、遮挡与图题。修改场景参数后同步更新 [TikZ 图](latex/figures/routes.tex)、[算例断言](latex/experiment.py)和[正文解释](latex/main.tex)。
 
 [原始结果表](latex/results.csv)覆盖两条路径和四个半径。两排货架之间为 0.60 m，半径 0.30 m 时接触即判碰撞。半径 0.50 m 时绕行净间隙约 0.533 m。只比较这两条路径，不证明绕行最优。
+
+## 从结果表独立核对图和正文
+
+[可编辑 SVG](clearance.svg) · [矢量 PDF](clearance.pdf) · [绘图程序](clearance.py) · [核对记录](checks.json)
+
+![两条路径在四个半径下的配对净间隙](../../docs/previews/clearance.png)
+
+这张补充图与报告表 3.1 使用同一份 CSV。四行分别比较两条路径，黑线表示零间隙。连线表示同一半径下两条路径的差距。输入为确定性几何算例，没有重复试验或统计误差棒。图内保留三位小数，通行判定使用程序中的未舍入值与容差。
+
+在仓库根目录运行以下命令。输出新 SVG 后用浏览器打印为 PDF，纸张设为 456 × 201 pt，边距为零，保持原比例和背景颜色。检查字体嵌入和导出图中的数据点。已有 PDF 使用 Chrome 导出。
+
+```sh
+python examples/robot-path-report/clearance.py > clearance-check.svg
+python scripts/qa_report.py examples/robot-path-report/checks.json examples/robot-path-report/report.pdf
+python -m unittest discover -s tests -p test_clearance_figure.py -v
+```

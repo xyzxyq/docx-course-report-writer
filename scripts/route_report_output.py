@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import os
 import shutil
 import subprocess
@@ -48,6 +50,8 @@ def _generate_docx(args: argparse.Namespace) -> None:
         cmd.extend(["--refs", str(args.refs)])
     if args.template:
         cmd.extend(["--template", str(args.template)])
+    if args.sample_start is not None:
+        cmd.extend(["--sample-start", args.sample_start])
     if args.no_default_template:
         cmd.append("--no-default-template")
     if args.no_toc:
@@ -98,6 +102,47 @@ def build_docx(args: argparse.Namespace) -> None:
     print(f"DOCX generated (fields/layout not finalized): {args.output}")
 
 
+def _compile(args, executable, project, work, artifacts):
+    artifacts.mkdir()
+    if args.format == "typst":
+        candidate = artifacts / "report.pdf"
+        deps = artifacts / "inputs.json"
+        cmd = [executable, "compile", "--root", str(project), "--deps", str(deps),
+               str(work), str(candidate)]
+    else:
+        candidate = artifacts / (work.stem + ".pdf")
+        flag = {"xelatex": "-xelatex", "lualatex": "-lualatex", "pdflatex": "-pdf"}[args.latex_engine]
+        cmd = [executable, "-norc", flag, "-recorder", "-no-shell-escape", "-g",
+               "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
+               "-outdir=" + str(artifacts), "./" + work.name]
+    log = _run(cmd, cwd=work.parent, timeout=args.timeout)
+    if not candidate.is_file() or candidate.stat().st_size < 8:
+        raise RuntimeError("Compiler produced no fresh PDF")
+    with candidate.open("rb") as pdf:
+        if pdf.read(5) != b"%PDF-":
+            raise RuntimeError("Compiler output is not a PDF")
+    if args.format == "typst":
+        names = json.loads(deps.read_text(encoding="utf-8"))["inputs"]
+    else:
+        # BibTeX reads the bibliography outside the TeX engine's .fls recorder.
+        fls = (artifacts / (work.stem + ".fls")).read_text(encoding="utf-8")
+        fdb = (artifacts / (work.stem + ".fdb_latexmk")).read_text(encoding="utf-8")
+        names = re.findall(r"^INPUT (.+)$", fls, re.M)
+        names.extend(re.findall(r'^  "([^"]+\.(?:bib|bst))" ', fdb, re.M))
+    inputs = set()
+    original = (args.project_root or args.source.parent).resolve()
+    intake = args.intake.resolve() if args.intake else None
+    for name in set(names):
+        path = (work.parent / name).resolve()
+        if path.is_relative_to(original) or path == intake:
+            raise RuntimeError(f"Compiler read the original workspace: {path}. Use relative project paths.")
+        if path.is_relative_to(project) and path.is_file():
+            inputs.add(path.relative_to(project))
+    if work.relative_to(project) not in inputs:
+        raise RuntimeError("Compiler did not record the report source")
+    return candidate, inputs, log
+
+
 def build_native(args: argparse.Namespace) -> None:
     source = args.source.resolve()
     root = (args.project_root or source.parent).resolve()
@@ -117,15 +162,15 @@ def build_native(args: argparse.Namespace) -> None:
         if staging.is_relative_to(root):
             raise RuntimeError("Project root includes the temporary workspace; select a narrower project root")
         project = staging / "project"
-        artifacts = staging / "artifacts"
-        artifacts.mkdir()
+        intake = args.intake.resolve() if args.intake else None
 
         def ignore(directory, names):
             directory = Path(directory)
             excluded = []
             for name in names:
                 path = directory / name
-                if (name in {".git", "__pycache__"} or name.startswith("._")
+                if (name.startswith((".", "~$")) or name in {"__pycache__", "Thumbs.db"}
+                        or path == intake or path.suffix.lower() in {".pem", ".key", ".p12", ".pfx"}
                         or path == output or name.startswith(output.stem + "-sources-")
                         or (output.parent != root and output.parent.is_relative_to(root)
                             and path == output.parent)):
@@ -138,24 +183,22 @@ def build_native(args: argparse.Namespace) -> None:
         work = project / source.relative_to(root)
         if not work.is_file():
             raise RuntimeError("Output directory contains the source; choose a separate output directory")
-        if args.format == "typst":
-            candidate = artifacts / "report.pdf"
-            build_log = _run([executable, "compile", "--root", str(project), str(work), str(candidate)],
-                 cwd=work.parent, timeout=args.timeout)
-        else:
-            candidate = artifacts / (work.stem + ".pdf")
-            engine_flag = {"xelatex": "-xelatex", "lualatex": "-lualatex", "pdflatex": "-pdf"}[args.latex_engine]
-            build_log = _run([executable, engine_flag, "-g", "-interaction=nonstopmode",
-                  "-halt-on-error", "-file-line-error", "-outdir=" + str(artifacts), "./" + work.name],
-                 cwd=work.parent, timeout=args.timeout)
-        if not candidate.is_file() or candidate.stat().st_size < 8:
-            raise RuntimeError("Compiler produced no fresh PDF")
-        with candidate.open("rb") as pdf:
-            if pdf.read(5) != b"%PDF-":
-                raise RuntimeError("Compiler output is not a PDF")
+        _, inputs, _ = _compile(args, executable, project, work, staging / "first")
+        clean = staging / "clean"
+        for rel in sorted(inputs):
+            target = clean / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / rel, target)
+        # Publish only the PDF rebuilt from exactly the selected source files.
+        rebuild = staging / "rebuild"
+        shutil.copytree(clean, rebuild)
+        candidate, used, build_log = _compile(
+            args, executable, rebuild, rebuild / source.relative_to(root), staging / "second")
+        if inputs != used:
+            raise RuntimeError("Input dependencies changed in clean rebuild")
         bundle = Path(tempfile.mkdtemp(prefix=output.stem + "-sources-", dir=output.parent))
         try:
-            shutil.copytree(project, bundle, dirs_exist_ok=True)
+            shutil.copytree(clean, bundle, dirs_exist_ok=True)
             log_path = bundle.with_name(bundle.name + ".log")
             log_path.write_text(build_log or "", encoding="utf-8")
             _publish(candidate, output, args.force)
@@ -180,6 +223,7 @@ def main() -> None:
     parser.add_argument("--no-default-template", action="store_true")
     parser.add_argument("--no-toc", action="store_true")
     parser.add_argument("--drop-template-body", action="store_true")
+    parser.add_argument("--sample-start", help="Exact first paragraph of the replaceable DOCX sample suffix")
     parser.add_argument("--title", default="")
     parser.add_argument("--table-style", choices=("three-line", "grid"), help="DOCX data table rules")
     parser.add_argument("--school-logo", type=Path, help="Verified local PNG/JPEG for built-in DOCX cover")
@@ -207,7 +251,9 @@ def main() -> None:
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
         if args.format == "docx":
-            if choices["template"] in ("provided", "existing") and not args.template:
+            if choices.get("task", "create") not in ("create", "convert") or choices.get("template") == "existing":
+                parser.error("Use revise_docx.py for scoped edits. Do not rebuild an existing report as a template.")
+            if choices["template"] == "provided" and not args.template:
                 parser.error("Pass a copy of the supplied DOCX with --template or edit the source directly")
             if choices["template"] in ("none", "builtin") and args.template:
                 parser.error("The supplied DOCX differs from the confirmed template choice")
@@ -215,14 +261,16 @@ def main() -> None:
                 args.no_default_template = True
             if choices["template"] == "builtin" and args.no_default_template:
                 parser.error("Cannot skip the confirmed built-in template")
-            if choices["logo"] in ("official", "provided") and not args.template and not args.school_logo:
+            if choices.get("logo") in ("official", "provided") and not args.template and not args.school_logo:
                 parser.error("Missing verified --school-logo for the built-in DOCX cover")
-            if choices["logo"] in ("preserve", "none") and args.school_logo:
+            if choices.get("logo", "none") in ("preserve", "none") and args.school_logo:
                 parser.error("The intake did not request a new school logo")
 
     expected_suffix = ".docx" if args.format == "docx" else ".pdf"
     if args.output.suffix.lower() != expected_suffix:
         parser.error(f"--output must end in {expected_suffix}; the path is never silently rewritten")
+    if args.sample_start is not None and (args.format != "docx" or not args.template):
+        parser.error("--sample-start requires --format docx and --template")
     if args.table_style and args.format != "docx":
         parser.error("--table-style applies to DOCX only")
     if args.school_logo and (args.format != "docx" or not args.school_logo.is_file()
@@ -250,7 +298,7 @@ def main() -> None:
             build_docx(args)
         else:
             build_native(args)
-    except (OSError, RuntimeError) as exc:
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
         raise SystemExit(str(exc)) from exc
 
 

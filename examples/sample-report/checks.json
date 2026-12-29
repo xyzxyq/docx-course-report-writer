@@ -1,0 +1,27 @@
+{
+  "body_budget": 800,
+  "rubric": [
+    {"item":"边界定义", "weight":15, "section":"1.1 时间边界", "anchors":["左闭右开","共用一个端点"], "review":"图 1.1 的相接与重叠是否符合判定规则？"},
+    {"item":"计算方法", "weight":20, "section":"1.2 重叠时长的计算", "anchors":["较早的一个","较晚的一个","输入错误"], "review":"无效输入是否在计算前被排除？"},
+    {"item":"实验对照", "weight":25, "section":"2.1 测试条件与结果", "anchors":["10:00 至 11:00","七组输入","申请覆盖原时段"], "review":"对照 booking.py 的七组输入，逐行复算重叠时长和判定。"},
+    {"item":"反例分析", "weight":30, "section":"2.2 结果与局限", "anchors":["漏掉第六组","两个端点都在已有预约之外","申请本身无效"], "review":"第六组如何否定仅检查端点的做法？第七组为什么不能算作零重叠？"},
+    {"item":"适用条件", "weight":10, "section":"2.3 适用范围", "anchors":["同一天","并发测试"], "review":"结论是否区分区间计算与并发写入？"}
+  ],
+  "tables": [{
+    "source":"results.csv", "key":["申请时段"], "section":"2.1 测试条件与结果",
+    "claims":[{"row":["09:30 至 11:30"], "column":"重叠时长", "section":"2.2 结果与局限", "text":"却覆盖了全部{value}。"}]
+  }],
+  "figures": [{
+    "section":"1.1 时间边界",
+    "caption":"图1.1 同一会议室的预约时段与冲突判定",
+    "terms":["图1.1 将三次独立申请","乙的申请从 09:30 持续到 10:30","半小时"],
+    "files":{
+      "assets/intervals.pdf":"8d61623bcdacbe6026583f9ed5dbbd41bd6c561986c3eccfe78d4eefbfc252fe",
+      "results.csv":"147329b0399631f1a4cd6d5cdee1158cdd50ee5caf6f107070cbd231ee01d761"
+    },
+    "embedded":[
+      "c468dc3964c909d43dc23d7eeec22fbf2d5d4827abc4ae15249c7bbebfeeb2f9",
+      "cf99b19cd6965ac2bba0c2f81c4c45b64357b1b2965a0ca650cd490b2c82f0a4"
+    ]
+  }]
+}

@@ -14,7 +14,7 @@ class ExperienceLessonsPolicyTest(unittest.TestCase):
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
 
         self.assertIn("references/experience-lessons.md", text)
-        self.assertIn("history-derived experience", text)
+        self.assertTrue((ROOT / "references/experience-lessons.md").is_file())
 
     def test_experience_lessons_capture_recent_practice_failures(self) -> None:
         text = (ROOT / "references" / "experience-lessons.md").read_text(encoding="utf-8")

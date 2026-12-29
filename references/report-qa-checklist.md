@@ -14,8 +14,10 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 
 ### Content And Compliance
 
+- Check only applicable changes for scoped tasks. Use the [revision checks](revision.md) and leave unapproved regions intact. The next two defaults concern new reports only.
 - Match the recorded template, format, writing style and school/logo choice to explicit answers. Verify official provenance for any fetched logo. For built-in covers, the course name is larger than 课程报告. Inspect long titles, identity rows and date on one page.
 - Body tables use black rules on white with the numbered title above and no blue shading. Verify caption order and repeated headers on page breaks.
+- Apply the [type-specific writing checks](report-archetypes.md). Locate each criterion in the built artifact and answer its review question using actual evidence. A matched phrase does not grade the report.
 - Topic matches the assignment.
 - Chapter structure matches the requested report type.
 - Cover metadata and filename match the assignment or are explicitly pending.
@@ -24,7 +26,7 @@ When measuring this skill's quality or comparing runs, reuse these records: mand
 - If the task is item-by-item, the report contains visible requirement coverage.
 - Run record exists or equivalent notes are present, including scope lock, AI-image permission/count, fact ledger, figure ledger, and final gates.
 - If citations are used, the run record includes a locked `Reference Metadata Ledger` created before drafting, with verified DOI or canonical URL, metadata source, GB/T 7714-2015 type marker, and intended citation number for every cited source.
-- AI-image intake was answered explicitly; if enabled, count and explicit vector choice are recorded before figure production. If disabled, those follow-ups are skipped. User silence is not recorded as `off`.
+- When AI illustrations are in scope, AI-image intake was answered explicitly; if enabled, count and explicit vector choice are recorded before figure production. If disabled, those follow-ups are skipped. User silence is not recorded as `off`.
 - No extra workflow/plugin is required. First-use subagent settings, any explicit preference and actual task/review status follow `multi-agent-workflow.md`; an unavailable independent check is reported accurately.
 - Review the actual artifact once, batch blockers and use focused repairs as specified in SKILL.md. Small edits require affected-content and downstream layout checks, not a full unrelated audit.
 - Latest user-approved fact ledger is reflected in the whole artifact: final scores, dataset sizes, model names, filenames, class names, dates, and "final" claims are not stale.

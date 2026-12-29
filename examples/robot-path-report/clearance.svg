@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456pt" height="201pt" viewBox="0 0 456 201">
+<title>直行和绕行的最小净间隙，接触即判碰撞</title>
+<rect width="456" height="201" fill="white"/>
+<g font-family="Arial, Noto Sans SC, PingFang SC, sans-serif" font-size="10.5">
+<text x="36" y="19" text-anchor="middle" fill="#172e45" font-weight="700">半径 (m)</text>
+<text x="215" y="19" text-anchor="middle" fill="#172e45" font-weight="700">最小净间隙 (m)</text>
+<circle cx="363" cy="15" r="3.7" fill="#af441f"/>
+<rect x="406" y="11" width="8" height="8" fill="#006f78"/>
+<text x="382" y="19" text-anchor="middle" fill="#af441f" font-weight="700">直行</text>
+<text x="429" y="19" text-anchor="middle" fill="#006f78" font-weight="700">绕行</text>
+<rect x="80" y="30" width="50" height="124" fill="#fff1e8"/>
+<line id="tick--0.2" x1="90.0" x2="90.0" y1="30" y2="154" stroke="#cedbe3" stroke-width="0.6"/>
+<text x="90.0" y="169" text-anchor="middle" fill="#486179" font-weight="400">−0.2</text>
+<line id="tick-0" x1="130" x2="130" y1="30" y2="154" stroke="#172e45" stroke-width="1.2"/>
+<text x="130" y="169" text-anchor="middle" fill="#486179" font-weight="700">0.0</text>
+<line id="tick-0.2" x1="170.0" x2="170.0" y1="30" y2="154" stroke="#cedbe3" stroke-width="0.6"/>
+<text x="170.0" y="169" text-anchor="middle" fill="#486179" font-weight="400">0.2</text>
+<line id="tick-0.4" x1="210.0" x2="210.0" y1="30" y2="154" stroke="#cedbe3" stroke-width="0.6"/>
+<text x="210.0" y="169" text-anchor="middle" fill="#486179" font-weight="400">0.4</text>
+<line id="tick-0.6" x1="250.0" x2="250.0" y1="30" y2="154" stroke="#cedbe3" stroke-width="0.6"/>
+<text x="250.0" y="169" text-anchor="middle" fill="#486179" font-weight="400">0.6</text>
+<line id="tick-0.8" x1="290.0" x2="290.0" y1="30" y2="154" stroke="#cedbe3" stroke-width="0.6"/>
+<text x="290.0" y="169" text-anchor="middle" fill="#486179" font-weight="400">0.8</text>
+<line id="tick-1" x1="330" x2="330" y1="30" y2="154" stroke="#cedbe3" stroke-width="0.6"/>
+<text x="330" y="169" text-anchor="middle" fill="#486179" font-weight="400">1.0</text>
+<text x="36" y="48.6" text-anchor="middle" fill="#172e45" font-weight="400">0.00</text>
+<g id="radius-0.00">
+<line x1="190.0" x2="336.6" y1="45" y2="45" stroke="#9db6c3" stroke-width="2"/>
+<circle id="direct-0.00" cx="190.0" cy="45" r="4.2" fill="#af441f"/>
+<rect id="detour-0.00" x="332.6" y="41" width="8" height="8" fill="#006f78"/>
+<text x="394" y="48.6" text-anchor="end" fill="#af441f" font-weight="700">0.300</text>
+<text x="441" y="48.6" text-anchor="end" fill="#006f78" font-weight="700">1.033</text>
+</g>
+<text x="36" y="79.6" text-anchor="middle" fill="#172e45" font-weight="400">0.29</text>
+<g id="radius-0.29">
+<line x1="132.0" x2="278.6" y1="76" y2="76" stroke="#9db6c3" stroke-width="2"/>
+<circle id="direct-0.29" cx="132.0" cy="76" r="4.2" fill="#af441f"/>
+<rect id="detour-0.29" x="274.6" y="72" width="8" height="8" fill="#006f78"/>
+<text x="394" y="79.6" text-anchor="end" fill="#af441f" font-weight="700">0.010</text>
+<text x="441" y="79.6" text-anchor="end" fill="#006f78" font-weight="700">0.743</text>
+</g>
+<text x="36" y="110.6" text-anchor="middle" fill="#172e45" font-weight="700">0.30</text>
+<g id="radius-0.30">
+<line x1="130.0" x2="276.6" y1="107" y2="107" stroke="#9db6c3" stroke-width="2"/>
+<circle id="direct-0.30" cx="130.0" cy="107" r="4.2" fill="#af441f"/>
+<rect id="detour-0.30" x="272.6" y="103" width="8" height="8" fill="#006f78"/>
+<text x="394" y="110.6" text-anchor="end" fill="#af441f" font-weight="700">0.000</text>
+<text x="441" y="110.6" text-anchor="end" fill="#006f78" font-weight="700">0.733</text>
+</g>
+<text x="36" y="141.6" text-anchor="middle" fill="#172e45" font-weight="400">0.50</text>
+<g id="radius-0.50">
+<line x1="90.0" x2="236.60000000000002" y1="138" y2="138" stroke="#9db6c3" stroke-width="2"/>
+<circle id="direct-0.50" cx="90.0" cy="138" r="4.2" fill="#af441f"/>
+<rect id="detour-0.50" x="232.60000000000002" y="134" width="8" height="8" fill="#006f78"/>
+<text x="394" y="141.6" text-anchor="end" fill="#af441f" font-weight="700">−0.200</text>
+<text x="441" y="141.6" text-anchor="end" fill="#006f78" font-weight="700">0.533</text>
+</g>
+<text x="15" y="191" text-anchor="start" fill="#486179" font-weight="400">净间隙 ≤ 0 表示接触或重叠。</text>
+<text x="441" y="191" text-anchor="end" fill="#486179" font-weight="400">两条路径分别长 8.000 m / 11.003 m</text>
+</g></svg>

@@ -1,104 +1,45 @@
-# Report Archetypes
+# 先读评分要求，再决定怎么写
 
-Select the report type early because it determines evidence, structure, and QA priorities.
+以任务书和本轮修改范围为准。把读者最需要判断的问题放在每节开头，用材料给出可以检验的回答。学校规定结构时保留原章节，在对应章节内安排论证。不要给每章平均分配字数。
 
-## Project Report
+## 开始写作之前
 
-Start from requirements, design decisions, implementation, observed behavior and limitations. Inspect code and actual tests separately. Follow [project evidence rules](source-quality.md#project-evidence). Keep file paths, commits, logs and internal notes in working records. Cite external publications only where used. Omit the bibliography when none are cited and none are required.
+1. 从任务书逐项提取交付格式、字数口径、硬性条目和明确分值。先扣除规定长度的摘要等内容。把每项对应到一个具体小节、一份证据和一个验收问题。未给分值不虚构占比，按任务主次安排。没有评分表的小修不必建立计划。
+2. 先写有直接证据的核心结果与解释，再补必要背景。字数紧张先删通用背景、重复图表描述、无信息量的总结。不能削弱评分要求、必要限定或可复现条件。
+3. 核对论断是否真的回答了问题。把每个重要结论放回其适用范围，指出最有可能改变结论的条件。材料不足时收窄表述或标记待核，不替用户编经历、因果或测试。
 
-## Experiment Report
+### 可直接复用的工作记录
 
-Prioritize:
+[完整示例](../examples/sample-report/checks.json)用演示评分表将 800 字分给 5 项，不代表课程的实际分值。智能体在原工作记录补充 `rubric`，可选填 `body_budget`。不要求用户填写 JSON。
 
-- assignment requirement mapping
-- environment and tool versions
-- runnable implementation or procedure
-- real result evidence
-- screenshots/logs/plots from actual runs
-- method and code explanation
-- test matrix
-- abnormal/error handling
-- problems and solutions
-- experiment summary and learning
+- 每项写清 `item`、成稿小节的完整标题 `section` 和需要人工判断的问题 `review`。已给权重时逐条填正整数 `weight`，分值可同比例化成整数。无权重时全部省略。分配建议服务于论证，图表、代码、附录单独按课程口径核算。
+- 写作前运行 `python scripts/qa_report.py work/record.json`。写完后在每项补充 `anchors`，列出一至数个确切的证据短语，避免只放标题或空泛关键词。运行 `python scripts/qa_report.py work/record.json output/report.docx`，PDF 同理。修订后对新构建重查。
+- 按 Word 标题样式或 PDF 大纲和实际标题行定位，检查到下一个标题为止。优先选最小小节。标题缺失、重复、文本不可提取时回查页面。仅验证出现的位置，未判断文本真假、论证力度、文风或教师评分。把逐项审阅结论写在报告外，区分定位通过、证据已核对和仍缺材料。
+- 例如“比较两种判定规则”应落到说明反例的小节，不能只在前言提到“对比”。逐项核验用例与正文。在交付物中不要出现打分过程、验收状态、文件路径或内部检查清单，除非题目要求列出对应关系。
 
-Useful tables:
+## 按报告类型确定叙述重心
 
-- requirement-to-implementation mapping
-- environment table
-- file responsibility table
-- protocol/API table
-- normal test table
-- abnormal test table
+| 类型 | 证据和结构 | 应改掉的写法 | 更具体的表达示例 |
+|---|---|---|---|
+| 实验报告 | 条件、控制变量、测量、异常和误差 | “结果符合预期” | “保持已有预约不变，09:30 至 10:30 的申请重叠 30 分钟，11:00 至 12:00 的申请重叠为零。” |
+| 课程设计、项目报告 | 需求、备选方案、实现取舍、实测边界 | “系统功能完善” | “仅检查申请的两个端点，会漏掉完全覆盖已有时段的申请。实现改为计算两个区间的交集。” |
+| 课程论文 | 清楚的论题、可比较的证据、相反解释和结论范围 | “新方法明显更优” | “增加绕行距离可换取更大的净间隙。若任务目标还包含最短时间，则必须补充速度与转弯约束。” |
+| 文献综述 | 按同一维度比较方法、样本、评价条件及分歧 | 逐篇复述摘要 | “两项研究对失败样本的纳入标准不同，直接比较其平均值可能混入样本构成差异。” 使用前须核对并引用两项原文。 |
+| 读书报告 | 准确概述、原文位置、解释、质疑与适用条件 | 大段复述后泛泛赞同 | “这一推论依赖于对象静止的假设。若障碍物移动，单次距离计算还能说明什么？” |
+| 实践总结、课程心得 | 真实问题、尝试、反馈、做法变化及遗留问题 | “我收获很多” | “起初我只检查端点。覆盖用例暴露了遗漏，我随后将它加入回归测试。” 仅当用户确有该经历时使用第一人称。 |
 
-Useful figures:
+示例用于说明论证方式。不得把示例事实移植到其他报告。正式报告各章保持正式文体，第一人称同样需要准确、克制。遵循用户指定人称和样稿，少用空泛评价、重复过渡及整齐划一的段落模板。项目证据按[来源规则](source-quality.md#project-evidence)处理。
 
-- real terminal/result screenshots
-- workflow or protocol flowchart
-- architecture/process diagram
-- plotted local result data
+## 论述深度与反例
 
-## Course Paper
+重要的结果段优先回答“在什么条件下观察到什么，与谁相比相差多少，哪种解释有证据，什么仍未验证”。按实际材料挑选问题，不要求每段重复固定句式。检查对照条件、泄漏、分母、异常点、误差以及能否说明因果。没有重复实验就不声称稳定，没有统计检验就不声称显著。过程、结果和反思可以分段写，避免把数值从表格抄一遍。
 
-Prioritize:
+**薄弱示例**
 
-- clear thesis
-- literature-backed argument
-- method or concept explanation
-- comparison dimensions
-- synthesis rather than source-by-source summary
-- citations at point of use
+> 实验表明，绕行路径具有更好的通行性能，验证了该算法的有效性。
 
-Useful visuals:
+**依据[机器人算例](../examples/robot-path-report/latex/results.csv)改写**
 
-- conceptual framework diagram
-- comparison table
-- method taxonomy
-- paper figure crop when directly analyzed
+> 当机身半径为 0.50 m 时，直行路径的净间隙为 −0.200 m。绕行将净间隙提高至 0.533 m，代价是路程增加约 3.003 m。直行在半径为 0.29 m 时仍可通过，因此路径选择还取决于机身尺寸。该计算只比较两条给定路径，尚未考虑实车定位与跟踪误差。
 
-## Literature Review
-
-Prioritize:
-
-- source quality
-- topic taxonomy
-- chronological or method-based organization
-- comparison and gap analysis
-- recent authoritative sources when the topic is time-sensitive
-
-Useful visuals:
-
-- research map
-- method comparison table
-- timeline
-- paper-crop figures with attribution
-
-## Reading Report
-
-Prioritize:
-
-- accurate summary of the assigned material
-- personal understanding and critique
-- key concept explanation
-- limited but meaningful evidence
-
-Useful visuals:
-
-- structure map
-- concept relation diagram
-- small quotation/evidence table when required
-
-## Course Summary
-
-Prioritize:
-
-- course topic structure
-- knowledge map
-- selected examples
-- learning reflection
-- concise synthesis rather than exhaustive notes
-
-Useful visuals:
-
-- chapter map
-- concept hierarchy
-- comparison table
+核对正负号、单位、临界点与反例。把“可通行”扩展成“实车安全”或“全局最优”均超过证据。若发现两种解释均合理，明确现有实验不能区分它们，说明能区分的最小补充对照。

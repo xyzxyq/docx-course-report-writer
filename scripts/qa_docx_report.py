@@ -13,7 +13,8 @@ from xml.etree import ElementTree as ET
 
 from docx import Document
 
-from qa_references import docx_problems
+from build_report import template_prefix, element_text, looks_like_toc_title
+from qa_references import END, HEADING, citation_matches, docx_paragraphs, docx_problems
 
 
 DEFAULT_PLACEHOLDERS = [
@@ -26,11 +27,6 @@ DEFAULT_PLACEHOLDERS = [
     "FIXME",
 ]
 
-DEFAULT_STALE_TERMS = [
-    "实验一",
-    "日志渲染",
-]
-
 DEFAULT_MOJIBAKE_TERMS = [
     "鐩綍",
     "瀹嬩綋",
@@ -41,7 +37,6 @@ DEFAULT_MOJIBAKE_TERMS = [
 
 COVER_MARKERS = ["课程报告", "实验题目", "学生姓名", "任课教师"]
 SOURCE_PREFIX = "图片来源："
-CITATION_PATTERN = re.compile(r"\[(?:\d+(?:\s*[-,，]\s*\d+)*)\]")
 W_NS = {
     "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
     "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
@@ -138,6 +133,7 @@ def has_body_page_number_restart(xml: str, doc: Document) -> bool:
     body_paragraphs = [child for child in list(body) if child.tag.endswith("}p")]
     toc_seen = False
     section_break_after_toc = False
+    section_index = 0
 
     for element, paragraph in zip(body_paragraphs, doc.paragraphs):
         text = paragraph.text.strip()
@@ -149,10 +145,15 @@ def has_body_page_number_restart(xml: str, doc: Document) -> bool:
         is_toc_content = has_toc_field or normalized_text(text) in {"目录", "目錄"} or style_lower.startswith("toc")
         is_body_heading = style_name.startswith("Heading") and text not in {"参考文献", "参考资料", "References"}
 
-        if toc_seen and has_section_break:
-            section_break_after_toc = True
+        if has_section_break:
+            section_index += 1
+            section_break_after_toc |= toc_seen
         if toc_seen and is_body_heading:
-            return section_break_after_toc
+            section = doc.sections[section_index]
+            restart = section._sectPr.xpath('./w:pgNumType[@w:start="1"]')
+            fields = section.footer._element.xpath(".//w:instrText/text()|.//w:fldSimple/@w:instr")
+            return bool(section_break_after_toc and restart and
+                        any(re.match(r"\s*PAGE\b", field, re.I) for field in fields))
         if is_toc_content:
             toc_seen = True
 
@@ -180,7 +181,7 @@ def front_matter_has_page_fields(docx_path: Path) -> bool:
                         continue
                     footer_name = target if target.startswith("word/") else f"word/{target}"
                     footer_xml = zf.read(footer_name).decode("utf-8", errors="ignore")
-                    if "PAGE" in footer_xml:
+                    if re.search(r'(?:>|w:instr=")\s*PAGE\b', footer_xml, re.I):
                         return True
     except (KeyError, ET.ParseError, zipfile.BadZipFile):
         return False
@@ -196,28 +197,44 @@ def formal_figure_captions(text: str) -> list[str]:
     return captions
 
 
-def is_reference_list_paragraph(text: str, in_references: bool) -> bool:
-    stripped = text.strip()
-    if stripped in {"参考文献", "参考资料", "References"}:
-        return True
-    return in_references and bool(re.match(r"^\[\d+\]\s*\S+", stripped))
-
-
 def plain_body_citation_markers(doc: Document) -> list[str]:
-    plain: list[str] = []
+    plain = []
     in_references = False
-    for paragraph in doc.paragraphs:
-        stripped = paragraph.text.strip()
-        if stripped in {"参考文献", "参考资料", "References"}:
+    for paragraph in docx_paragraphs(doc):
+        if HEADING.fullmatch(re.sub(r"\s+", "", paragraph.text)):
             in_references = True
+        if END.match(paragraph.text.strip()):
+            in_references = False
+        if in_references:
             continue
-        if is_reference_list_paragraph(stripped, in_references):
-            continue
-        for run in paragraph.runs:
-            if run.font.superscript:
-                continue
-            plain.extend(match.group(0) for match in CITATION_PATTERN.finditer(run.text))
+        runs = paragraph.runs
+        text = "".join(run.text for run in runs)
+        raised = [bool(run.font.superscript) for run in runs for _ in run.text]
+        plain.extend(m[0] for m in citation_matches(text) if not all(raised[m.start():m.end()]))
     return plain
+
+
+def check_opening(original, final, sample_start):
+    """Check the protected prefix in document order, including tables and graphics."""
+    expected = template_prefix(original, sample_start)
+    actual = list(final._element.body)
+    failures = []
+    for i, node in enumerate(expected):
+        if sample_start and looks_like_toc_title(element_text(node)):
+            break
+        if i >= len(actual) or actual[i].tag != node.tag:
+            kind = "table" if node.tag.endswith("}tbl") else "block"
+            failures.append(f"Template {kind} missing or moved at position {i+1}")
+            break
+        other = actual[i]
+        for tag in ("tr", "tc", "drawing", "pict", "object"):
+            if len(node.findall(".//w:" + tag, W_NS)) != len(other.findall(".//w:" + tag, W_NS)):
+                failures.append(f"Template {tag} count changed at position {i+1}")
+        text = element_text(node).strip()
+        if (node.tag.endswith("}p") and text and not re.search(r"\{\{|\[\[|【", text)
+                and not element_text(other).strip().startswith(text)):
+            failures.append(f"Template paragraph changed at position {i+1}")
+    return failures
 
 
 def main() -> int:
@@ -235,6 +252,7 @@ def main() -> int:
     parser.add_argument("--require-formal-figure-captions", action="store_true")
     parser.add_argument("--stale-term", action="append", default=[])
     parser.add_argument("--allow-placeholder", action="append", default=[])
+    parser.add_argument("--sample-start", help="Approved first sample paragraph, as used in build_report.py")
     parser.add_argument("--template-fidelity-template", type=Path, help="Compare final DOCX against this user-provided template.")
     parser.add_argument("--template-marker", action="append", default=[], help="Template marker text expected to remain in final DOCX.")
     parser.add_argument("--allow-style-loss", action="store_true", help="Do not block when styles from the template are absent.")
@@ -269,7 +287,7 @@ def main() -> int:
 
     placeholder_terms = [t for t in DEFAULT_PLACEHOLDERS if t not in set(args.allow_placeholder)]
     placeholder_hits = find_terms(text, placeholder_terms)
-    stale_hits = find_terms(text, DEFAULT_STALE_TERMS + args.stale_term)
+    stale_hits = find_terms(text, args.stale_term)
     mojibake_hits = find_terms(text, DEFAULT_MOJIBAKE_TERMS)
     cover_marker_hits = find_terms(text, COVER_MARKERS)
 
@@ -286,7 +304,7 @@ def main() -> int:
     if args.require_reference_pagebreak and not reference_pagebreak:
         failures.append("Required page break before 参考文献 not found.")
     if args.require_body_page_start_1 and not body_page_start_1:
-        failures.append("Body page numbering does not restart at 1 after cover/TOC front matter.")
+        failures.append("Expected a body section restarting at 1 and a PAGE field in its footer after the cover/TOC.")
     if args.require_body_page_start_1 and front_matter_page_fields:
         failures.append("Cover/TOC front matter contains PAGE fields; the first visible page number must belong to the body.")
     if args.require_superscript_citations and plain_citations:
@@ -306,12 +324,17 @@ def main() -> int:
     if not headings:
         warnings.append("No Word heading styles detected; automatic TOC may not work.")
 
+    marker_text = text + "\n" + section_header_footer_text(doc)
     for marker in args.template_marker:
-        if marker and marker not in text:
+        if marker and marker not in marker_text:
             failures.append(f"Template marker not preserved in final DOCX: {marker}")
 
     if args.template_fidelity_template:
         template_doc = Document(str(args.template_fidelity_template.resolve()))
+        try:
+            failures.extend(check_opening(template_doc, doc, args.sample_start))
+        except ValueError as exc:
+            failures.append(str(exc))
         template_sections = section_signature(template_doc)
         final_sections = section_signature(doc)
         template_styles = style_names(template_doc)

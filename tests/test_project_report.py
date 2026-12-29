@@ -65,6 +65,7 @@ class ReportSourcesTest(unittest.TestCase):
                    "--draft", draft, "--output", output, "--no-toc", "--no-default-template"]
             subprocess.run(cmd, check=True, capture_output=True)
             self.assertNotIn("参考文献", Document(output)._element.xml)
+            draft.write_text("# 实现\n规则说明[1-2]。\n{{REFERENCES}}", encoding="utf-8")
             refs.write_text("[1] 文献标题[J].\n[2] 参考本项目的测试日志。", encoding="utf-8")
             subprocess.run(cmd + ["--force", "--refs", refs], check=True, capture_output=True)
             doc = Document(output)

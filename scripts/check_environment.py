@@ -37,7 +37,9 @@ def _run_version(cmd: str) -> tuple[bool, str]:
 
 def _is_docx_ready() -> tuple[bool, str]:
     try:
-        __import__("docx")
+        from docx.document import Document
+        if not hasattr(Document, "comments") or not hasattr(Document, "iter_inner_content"):
+            return False, "Use python-docx>=1.2 for document inspection and comments"
         return True, "python-docx available"
     except Exception as exc:
         return False, f"python-docx not importable: {exc}"
@@ -51,6 +53,7 @@ def _check_docx_route() -> dict[str, Any]:
         "scope": "generation dependency only; no field/layout verification",
         "finalization_verified": False,
         "optional_pdf_svg_dependency_found": importlib.util.find_spec("pymupdf") is not None,
+        "pdf_preview_dependency_found": importlib.util.find_spec("pypdfium2") is not None,
         "commands": {
             "python": sys.executable,
             "python-docx": available,

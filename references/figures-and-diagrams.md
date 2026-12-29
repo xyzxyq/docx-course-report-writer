@@ -2,6 +2,8 @@
 
 Review terminology below refers to the reviewer selected under `multi-agent-workflow.md`. Follow SKILL.md: one full review and the shared stopping criteria.
 
+定量实验图优先用可用的 PlotProof，依据[实验核对](evidence.md)检查原始数值和最终位置。配图前记录统一术语、方法颜色、线型、字号和单位。局部修改按[修订与预览](revision.md)复核受影响图文。要求预览时将未获准图留在工作区。
+
 ## 主动识别并完成配图
 
 写提纲时逐节寻找最难用文字理解的关系，直接规划成图。复用现有图像记录，每张只记“段落与问题 → 证据 → 图形 → 预期读法”。用户无需提供图单或指定绘制位置。按需完成绘图、渲染及正文插入，不能以提示词、图位占位符、待画清单或附件代替成品。

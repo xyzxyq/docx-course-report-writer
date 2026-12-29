@@ -54,7 +54,7 @@ def main() -> int:
         out_keep = work / "out_keep.docx"
         out_drop = work / "out_drop.docx"
         make_template(template)
-        draft.write_text("# 实验任务\n\n正文内容。\n\n{{REFERENCES}}\n", encoding="utf-8")
+        draft.write_text("# 实验任务\n\n正文内容[1]。\n\n{{REFERENCES}}\n", encoding="utf-8")
         refs.write_text("[1] reference\n", encoding="utf-8")
 
         run_builder(
@@ -66,6 +66,7 @@ def main() -> int:
             str(out_keep),
             "--template",
             str(template),
+            "--sample-start", "第一章",
             "--title",
             "新题目",
             "--student-name",
@@ -86,6 +87,7 @@ def main() -> int:
                 str(out_keep),
                 "--template-fidelity-template",
                 str(template),
+                "--sample-start", "第一章",
                 "--template-marker",
                 "课程报告",
                 "--allow-style-loss",

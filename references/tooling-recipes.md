@@ -209,7 +209,8 @@ The default cover must fit entirely on page 1. If rendered PDF page 2 contains o
 Use these flags only when intentional:
 
 - `--preserve-cover-paragraphs N`: keep the first `N` template paragraphs, then remove the rest.
-- `--keep-template-body`: keep all template body content. Use only for controlled repair work where the template body is the intended source, then run a stale-term scan.
+- `--sample-start "第一章 示例"`: replace a confirmed sample suffix. Repeat the marker during fidelity QA.
+- `--keep-template-body`: append after retained content. Use [targeted editing](revision.md) for scoped revisions.
 - `--no-default-template`: ignore the integrated default template and build from a blank document.
 - `--drop-template-cover`: use the integrated default template only as a style/page-setup source and discard its visible cover. Use only when the user explicitly asks for no cover.
 - `{{PAGEBREAK}}` in `report-draft.md`: insert a Word page break, useful before full-page figures or appendices.

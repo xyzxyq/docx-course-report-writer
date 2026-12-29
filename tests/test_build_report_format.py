@@ -31,7 +31,7 @@ class BuildReportFormatTest(unittest.TestCase):
                 "\n".join(
                     [
                         "# 绪论",
-                        "这是第一章正文。",
+                        "这是第一章正文[1]。",
                         "## 研究背景",
                         "这里是研究背景。",
                         "# 模型发展",
@@ -131,7 +131,7 @@ class BuildReportFormatTest(unittest.TestCase):
                         "# 摘要",
                         "摘要正文。",
                         "# 引言",
-                        "引言正文。",
+                        "引言正文[1]。",
                         "![概念图：结构演化](assets/figure.png)",
                         "图片来源：不应写入正文。",
                         "图片宽度：2cm",
@@ -240,6 +240,8 @@ class BuildReportFormatTest(unittest.TestCase):
             paragraph = good_doc.add_paragraph("正文上标引用")
             run = paragraph.add_run("[1]")
             run.font.superscript = True
+            good_doc.add_heading("参考文献", 1)
+            good_doc.add_paragraph("[1] 测试条目。")
             good_doc.save(str(good))
 
             bad_result = subprocess.run(

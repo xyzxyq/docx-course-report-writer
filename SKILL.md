@@ -1,13 +1,19 @@
 ---
 name: docx-course-report-writer
-description: 撰写、修改或检查中文课程报告、实验报告、项目报告、课程论文和文献综述。支持 DOCX、LaTeX、Typst 及 PDF 成品。生成或修改前必须先确认模板、格式、写作风格、封面校徽和内置 AI 插图选择，启用时还要确认数量与矢量需求。
+description: 撰写、润色、按教师批注定点修订、转换或审阅中文课程报告、实验报告、项目报告、课程论文和综述。支持 Word/DOCX、LaTeX、Typst 和 PDF，适用于学校模板、评分细则、实验数据与插图核验。
 ---
 
 # Course Report Writer
 
-## 先询问，等回答
+## 先判断任务范围
 
-**创建或修改报告时，第一步必须向用户询问本份报告尚未明确的选项。先问再写，发出问题不等于得到回答。** 只读评审、纯环境检查和维护本技能不触发问卷。沿用本份报告已确认的答案，不跨报告搬用姓名、校徽或生图授权。
+先读现有材料，沿用本份报告已确认的选择，不跨报告复用姓名、校徽或生图授权。用户指明的范围和学校硬性要求优先。
+
+- **只读审查、环境检查、维护本技能**直接开始。评审按影响列出位置、证据、后果和最小修正。未经授权不改稿。
+- **局部修改、润色、排版、按批注修订或转换**按[修订流程](references/revision.md)锁定输入副本、范围与保留项。只补问会影响本次结果的缺口。沿用现稿时不重复询问封面、文风或配图。禁止把现稿当作空模板重建。原生项目改源文件，已有 Word 纯文字改动可用 `scripts/revise_docx.py`。
+- **新建或明确整篇重写**执行下方问卷。部分修改显式新增配图、标识或更换模板时只适用相应选项。新增 AI 图始终需授权，沉默不算同意。若指定先看预览，必须等该图获准后再复现或插入。
+
+## 新建报告的确认项
 
 用宿主的问答工具一次收集缺项，工具不可用就用短文本。先看用户已给的材料，附带任务书、字数、课程名和封面信息只补问必要缺口。
 
@@ -18,30 +24,30 @@ description: 撰写、修改或检查中文课程报告、实验报告、项目�
 5. **内置 AI 生图**　根据材料先给一句建议，再问是否启用内置生图。说明哪部分值得生图，哪些图将直接绘制。关闭则跳过下一项。
 6. **仅启用时，两个必答项**　最终插入几张 AI 示意图（正整数，或明确授权按需决定）？**需要矢量图吗？** 需要时先生成，再高保真复现为可编辑 PPTX 并导出矢量图插入报告。也可指定其他矢量格式。不需要则直接插入审核通过的位图。
 
-**必答项未齐就等待**。可只读检查材料，禁止起草、改稿、生图、派发写作和构建。预选、沉默、工具返回“已发送”均不算回答。缺失只追问缺项。按[交互与记录](references/intake-and-run-record.md)在交付源码目录外记录选择，通过 `python scripts/report_intake.py <record.json>` 后开始。使用构建路由时传入同一 `--intake`。用户改主意时更新对应选项并复查依赖项。
+**本次适用的必答项未齐就等待**。可只读检查材料，禁止起草、改稿、生图、派发写作和构建。预选、沉默、工具返回“已发送”均不算回答。缺失只追问缺项。按[交互与记录](references/intake-and-run-record.md)在交付源码目录外记录选择，通过 `python scripts/report_intake.py <record.json>` 后开始。使用构建路由时传入同一 `--intake`。用户改主意时更新对应选项并复查依赖项。
 
 ## 自主完成
 
 - **主动发现缺口**。从任务书推导评分点、结构、所需证据和验收方法。核查模板版本、匿名要求、篇幅、引用要求与编译条件。已知学校且选择官网校徽时主动检索、核实、下载、插入并记录来源，按[校徽规则](references/intake-and-run-record.md#school-logo)处理。不要让用户代做可验证的查找。
 - **按需选工具**。仅加载本次有用的检索、写作、绘图或[专项流程](references/workflow.md)。复杂报告确需协作时遵循[协作设置](references/multi-agent-workflow.md)，首次说明实际可用配置。小改动直接做。禁止重复计划、嵌套委派和重复全篇审查。
-- **按证据写作**。按题目和评分权重分配篇幅。用具体问题、方法、结果与局限组织内容，区分观察与推断，不编造个人经历、实验或截图。复用原始数据，排版修复不重跑实验。长任务脱离会话运行并保留日志。
-- **主动配图并插入**。写完整报告时同步规划图文，主动找出最值得画的关系，自己选图、绘制、插入和复核，不等用户逐图指定。项目报告优先解释系统边界、数据流或关键分支，实验报告优先画真实结果与对照。正文先引出问题和图号，图放在首次讲解附近，图后说明读图所得。遵循[选图与版面检查](references/figures-and-diagrams.md)。禁用内置生图仍应自主绘制有用的程序图或数据图。遵守纯文字、总图数与局部修改范围，不凑数。
-- **按格式构建**。先复制用户模板，保护已有内容。DOCX 参照[模板保真](references/template-fidelity.md)与[中文样式](references/chinese-docx-style.md)。无模板时用内置封面。LaTeX / Typst 复制[对应原生项目](references/native-templates.md)。使用[构建与导出命令](references/output-formats.md)。默认一页封面，课程名比“课程报告”大，题目独立换行，姓名学号逐一对应。自动目录独页，正文页码从 1 开始，有参考文献时另起页。数据表默认用黑色三线表，表题居上、图题居下。需要全框时使用黑色网格，不使用蓝底。明确的学校要求优先。
+- **按证据写作**。先按[报告类型与评分细则](references/report-archetypes.md)把要求对应到小节、证据和审阅问题。给出评分表时用 `scripts/qa_report.py` 规划篇幅，成稿后定位各项并逐项判断。重点结果写清观察、差异、解释依据、反例与适用条件。用具体问题、方法、结果与局限组织内容，区分观察与推断，不编造个人经历、实验或截图。复用原始数据，排版修复不重跑实验。长任务脱离会话运行并保留日志。
+- **主动配图并插入**。写完整报告时同步规划图文，主动找出最值得画的关系，自己选图、绘制、插入和复核，不等用户逐图指定。项目报告优先解释系统边界、数据流或关键分支，实验报告优先画真实结果与对照。涉及定量实验图时，优先调用可用的 `$plotproof`，否则按[数据和图表核对](references/evidence.md)复算并反查图元。正文先引出问题和图号，图放在首次讲解附近，图后说明读图所得。遵循[选图与版面检查](references/figures-and-diagrams.md)。禁用内置生图仍应自主绘制有用的程序图或数据图。遵守纯文字、总图数与局部修改范围，不凑数。
+- **按格式构建**。以下默认版式只用于新建报告。先复制用户模板，保护已有内容，只有整段样例均可替换时才指定 `--sample-start`。DOCX 参照[模板保真](references/template-fidelity.md)与[中文样式](references/chinese-docx-style.md)。无模板时用内置封面。LaTeX / Typst 复制[对应原生项目](references/native-templates.md)。使用[构建与导出命令](references/output-formats.md)。默认一页封面，课程名比“课程报告”大，题目独立换行，姓名学号逐一对应。自动目录独页，正文页码从 1 开始，有参考文献时另起页。数据表默认用黑色三线表，表题居上、图题居下。需要全框时使用黑色网格，不使用蓝底。明确的学校要求优先。
 
 ## 文献与插图
 
 **项目文件严禁列入参考文献。** 源码、README、配置、测试日志、截图、内部说明和会话记录只作核验依据。正文直接说明实现与验证结果，路径、行号留在工作记录。只列正文实际引用且核实过的外部文献。没有外部引文且无强制要求时省略整章、目录项和分页。不得用项目材料或无关论文凑数。详见[项目报告示例](references/source-quality.md#project-evidence)。
 
-For cited claims, keep a [Reference Metadata Ledger](references/source-quality.md) before drafting. Verify author, title, date, source type, DOI or canonical URL. Do not invent reference metadata. Match central claims to passages or raw results, check units and calculations. Unless specified otherwise use GB/T 7714-2015, superscript bracketed numeric citations and template-consistent reference list typography. Use native citation engines where available.
+写引用论断前，先在[文献核对表](references/source-quality.md)登记并核实作者、题名、日期、文献类型、DOI 或权威链接。禁止编造元数据。把关键论断对应到原文段落或原始结果，复算数值和单位。默认按 GB/T 7714-2015 使用方括号数字上标，文末条目按模板排版。优先用原生引用工具。
 
 **先判断画法，再调用工具**。逐图问“直接画会丢失什么信息？”数据和界面用真实记录。坐标、几何、流程、时序、拓扑可由规则描述时直接用 TikZ、PPTX 原生对象或程序绘图。即使已启用生图也不要为这种图多做一次生成与描摹。仅在复杂形态、空间遮挡、剖面等有明确增益时，将授权用在[概念插图](references/academic-figure-examples.md)。混合任务逐图分配，精确标尺与结果独立绘制。固定张数缺合适题材时先说明和协商，按需授权可零张。遵守用户点名的画法。
 
-生成前按已选文风、段落和证据写[每图提示词](references/ai-image-prompting.md)。需要矢量时[分组重建](references/ppt-figure-reconstruction.md)，对照原稿、真实导出和最终页面。代码用[可编辑代码块](references/code-blocks.md)，核对引用、缩进、换行与分页。
+同一报告统一术语、色彩、尺寸和视觉符号。修改方法或数据时对照[图文联动清单](references/revision.md)，复核正文、图注与图内标注。生成前按已选文风、段落和证据写[每图提示词](references/ai-image-prompting.md)。需要矢量时[分组重建](references/ppt-figure-reconstruction.md)，对照原稿、真实导出和最终页面。代码用[可编辑代码块](references/code-blocks.md)，核对引用、缩进、换行与分页。
 
-Use knowledge-structure-driven information architecture for generated figures. Map named modules, directional relationships and a visible text plan. Direct insertion needs readable final text labels in one-pass text-to-image output. Faulty labels must be regenerated or resolved with the user.
+概念图先梳理知识结构，列出模块名称、关系方向和图内文字，再定画面层次。位图直插要求一次生成清晰、准确的最终标注。标注错误时重新生成，无法解决则向用户说明并协商，不能带错交付。
 
 ## 验收与纠错
 
-在允许配图的范围内，若关键机制仍难理解或图在成品中难读，先补画或重排。按[验收清单](references/report-qa-checklist.md)检查真实成品。DOCX 先检查结构，再更新目录域并导出。使用内置封面且只有 LibreOffice 时，优先运行 `scripts/preview_docx.py`，核对目录页码和正文。原生格式检查最终编译日志与源码复建。用 `scripts/render_pdf_review_pages.py` 渲染，检查首页、目录页码、图文和引用。首次完整构建逐页查看，缩略图只用于定位。修复后复验受影响内容及后续分页。
+在允许配图的范围内，若关键机制仍难理解或图在成品中难读，先补画或重排。按[验收清单](references/report-qa-checklist.md)检查真实成品。表格和关键结论有 CSV 依据时用 [同一份记录](references/evidence.md) 对照真实成品，分别报告自动核对与人工判断。DOCX 先检查结构，再更新目录域并导出。使用内置封面且只有 LibreOffice 时，优先运行 `scripts/preview_docx.py`，核对目录页码和正文。原生格式检查最终编译日志与源码复建。用 `scripts/render_pdf_review_pages.py` 渲染，检查首页、目录页码、图文和引用。首次完整构建逐页查看，缩略图只用于定位。修复后复验受影响内容及后续分页。
 
-验证失败时按[审阅流程](references/actor-critic-loop.md)定位原因并集中修复。有新证据就继续，尊重用户预算，不原样空转。反复出现的缺陷参考 [history-derived experience](references/experience-lessons.md)。交付成品、可编辑源文件和必要资源，说明实际验证范围与未通过项。自查与独立审查分开表述。
+验证失败时按[审阅流程](references/actor-critic-loop.md)定位原因并集中修复。有新证据就继续，尊重用户预算，不原样空转。反复出现的缺陷查阅[常见失败案例](references/experience-lessons.md)。交付成品、可编辑源文件和必要资源，说明实际验证范围与未通过项。自查与独立审查分开表述。

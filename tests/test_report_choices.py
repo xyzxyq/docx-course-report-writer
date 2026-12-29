@@ -15,6 +15,32 @@ class ReportChoices(unittest.TestCase):
     def setUp(self):
         self.answers = dict(format="latex", style="正式学术", template="builtin", logo="none", ai=False)
 
+    def test_scoped_tasks_never_request_unrelated_choices(self):
+        self.assertEqual(questions({"task": "review"}), {})
+        for task in ("polish", "revise", "layout", "comments"):
+            record = dict(task=task, format="docx", scope="仅处理第 2 章")
+            self.assertEqual(questions(record), {})
+            self.assertEqual(set(questions(dict(record, scope=""))), {"scope"})
+            with self.assertRaises(ValueError):
+                questions(dict(record, count=2))
+        self.assertEqual(set(questions(dict(record, task="revise", ai=True))), {"count", "vector"})
+        with self.assertRaises(ValueError):
+            questions(dict(record, task="layout", ai=True, count=2, vector=True))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "review.json"
+            path.write_text('{"task":"review"}')
+            with self.assertRaisesRegex(ValueError, "read-only"):
+                check(path, "docx")
+
+    def test_conversion_requires_only_the_relevant_destination_choices(self):
+        record = dict(task="convert", format="docx", scope="保留正文并转换格式")
+        for template in [None, "existing", "invalid"]:
+            self.assertEqual(list(questions(dict(record, template=template))), ["template"])
+        self.assertEqual(questions(dict(record, template="none")), {})
+        self.assertEqual(questions(dict(record, format="typst")), {})
+        self.assertEqual(list(questions(dict(record, template="builtin", logo="official"))), ["school"])
+        self.assertEqual(questions(dict(record, task="revise", logo="preserve")), {})
+
     def test_only_pdf_does_not_choose_a_source(self):
         self.assertEqual(set(questions({"format": "pdf"})), {"format", "style", "template", "logo", "ai"})
 

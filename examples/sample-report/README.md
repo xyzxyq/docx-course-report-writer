@@ -44,3 +44,17 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 ```
 
 The sample uses only project evidence. Its bibliography is omitted. The empty `references.md` keeps older build commands working. Use `{{REFERENCES}}` and `--refs` together only for cited external works. The checked copy in `docs/` uses sample metadata and the LibreOffice preview workflow.
+
+## Evidence checks
+
+[The demonstration rubric](checks.json) allocates 800 Chinese characters across five criteria. These weights are for this example only. Run the planner, then check both built artifacts. The CSV contains the seven rows printed by the program. The sixth row is also checked against the discussion of a booking covering the entire reserved hour.
+
+```sh
+python scripts/qa_report.py examples/sample-report/checks.json
+python scripts/qa_report.py examples/sample-report/checks.json docs/sample-report.docx
+python scripts/qa_report.py examples/sample-report/checks.json docs/sample-report.pdf
+```
+
+A text match locates evidence. Inspect the reasoning and the actual rendered pages separately.
+
+The embedded SVG and fallback PNG in the checked DOCX match a rebuild with PyMuPDF 2.3. Other versions may change bytes. PyMuPDF 1.25.2 produced different digests here even though page 3 of the exported PDF matched at 200 dpi. Compare the original drawing, embedded images and actual exported page before recording new `figures[].embedded` values in your own copy of the check record. Keep the repository baseline intact. See the [comparison](../../docs/verification-2026-12-29.md).

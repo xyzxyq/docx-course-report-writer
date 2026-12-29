@@ -1,3 +1,4 @@
 *.pdf binary
 *.docx binary
 *.pptx binary
+*.csv text eol=lf

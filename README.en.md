@@ -1,113 +1,190 @@
-<p align="center"><img src="assets/logo.png" width="80" alt="Course Report Writer"></p>
-
+<p align="center"><img src="assets/logo.png" width="68" alt="Course Report Writer logo"></p>
 <h1 align="center">Course Report Writer</h1>
+<p align="center"><strong>Turn assignments, lab records and instructor feedback into editable reports in Chinese.</strong></p>
+<p align="center"><a href="README.md">中文</a> · <a href="#quick-start">Start</a> · <a href="#feedback">Edit</a> · <a href="#figures">Figures</a> · <a href="#demo">Layout</a> · <a href="#verification">QA</a></p>
 
-<p align="center">A Codex skill for Chinese coursework, lab reports, project reports and literature reviews.</p>
-<p align="center"><a href="README.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="#previews">Previews</a> · <a href="#verification">Verification</a> · <a href="#star-history">Star History</a></p>
+[![Pages from two reports showing a timeline, an illustrated robot, equations, code and a results table](docs/previews/report-gallery.png)](examples/robot-path-report/report.pdf)
 
-## Quick start
+<p align="center">Room booking　<a href="docs/sample-report.docx">DOCX</a> · <a href="docs/sample-report.pdf">4-page PDF</a><br>Robot routing　<a href="examples/robot-path-report/robot.pptx">PPTX</a> · <a href="examples/robot-path-report/report.pdf">5-page PDF</a></p>
 
-**Recommended configuration — GPT-6.3 Astra high.** Choose GPT-6.3 Astra in Codex and set reasoning effort to `high`. This is the project's preferred setup for drafting full reports, planning illustrations and checking the final layout. The skill respects your model selection.
+This Codex skill began with a semester's worth of course reports. Use it for lab reports, term papers, project write-ups and literature reviews. Start with a university template, a set of test results or an annotated Word document.
 
-Install a fresh copy in the Codex skills directory. If you already have a copy, preserve local edits before updating.
+<p align="center">
+  <img src="assets/coursework-overload.jpg" width="44%" alt="How did I end up with this much homework?">
+  <img src="assets/coursework-done.jpg" width="39%" alt="I finished my homework!">
+</p>
+
+- **Draft from evidence.** Map the rubric to sections, explain results with actual data and flag claims that need more evidence.
+- **Revise a specific passage.** Target a section or a comment and keep the original. For a review, ask for issues and page references only.
+- **Keep editing after delivery.** Choose Word or a LaTeX or Typst project with a PDF. Keep the sources for diagrams, code and references.
+
+<a id="quick-start"></a>
+
+## Get started
+
+For a fresh installation, run this in a terminal. Save any local changes before updating an existing copy.
 
 ```sh
 git clone https://github.com/xyzxyq/docx-course-report-writer.git ~/.codex/skills/docx-course-report-writer
 ```
 
-Attach the assignment, source material and any instructions, then ask Codex to write the report.
+Attach your materials in Codex and mention `$docx-course-report-writer`. Try either prompt.
 
-> Use $docx-course-report-writer to write a 3,500-character Chinese report on multisensor fusion from the assignment and lab records. Deliver a PDF.
+> Use $docx-course-report-writer to write a formal Chinese lab report of about 3,500 Chinese characters. Follow the assignment, lab log and rubric, keep the university Word cover and focus on failed tests. Plot the recorded results without AI image generation.
 
-The skill asks for missing choices before creating or editing a report. It reuses confirmed answers for the same report. Read-only analysis and maintenance skip intake.
+> Use $docx-course-report-writer to address the instructor's comment in section 2.2 only. Keep the other sections and the original comment. Return a revised Word document, a PDF and a summary of the change.
 
-| Decision | Options |
-|---|---|
-| Reference material | An institutional template, rubric, previous report or built-in layout. Identify binding requirements. |
-| Editable format | DOCX, LaTeX or Typst. A PDF request still needs an editable source format. |
-| Writing style | Formal academic analysis, lab narrative, personal reflection, match a sample or custom instructions. |
-| Cover and emblem | Keep the supplied cover, upload the emblem, supply the school’s full name for official lookup or omit the logo. |
-| Built-in AI illustrations | Opt in or out. If enabled, confirm a fixed count or explicitly delegate the quantity, and choose whether vector figures are needed. |
+The skill asks for missing choices on a new report and reuses unaffected settings on revisions. **Want to try it without your own material?** Download the [annotated exercise](examples/feedback/draft.docx) and use the second prompt.
 
-For an official logo, the agent verifies the institution and source, saves the local asset and records the source URL. Ambiguous identities and missing assets require clarification. Logos, screenshots and charts from data do not count as AI illustrations. See [intake and logo requirements](references/intake-and-run-record.md).
+<details>
+<summary>Templates, voice, university emblems and optional AI illustrations</summary>
 
-The [robotics example](examples/robot-path-report/README.md) shows how the agent selects a drawing method for each question. Page 3 of the [report](examples/robot-path-report/report.pdf) uses a generated cutaway rebuilt as [13 editable PowerPoint groups](examples/robot-path-report/robot.pptx). Page 5 uses TikZ directly for exact geometry. With explicit delegation the agent can choose zero AI illustrations. Fixed counts are respected or renegotiated if no suitable subject exists.
+- Attach the institution's template and identify binding rules, or choose a built-in layout. For a new PDF, also choose the editable source format.
+- Choose formal academic prose, a lab narrative, a first-person reflection or the voice of a sample. Supply evidence for personal experiences and results.
+- Keep the cover, provide the emblem, give the institution's full name for an official lookup or omit the emblem. See [emblems and privacy](references/intake-and-run-record.md).
+- AI illustrations require opt-in, a count or explicit delegation of the count, and a decision on vector output. Ask for a preview to approve before reconstruction. Without AI images the skill can still draw plots, timelines and diagrams directly. A text-only request takes precedence.
+- The project's preferred setup is GPT-6.3 Astra with `high` reasoning effort. Your selected model remains in use. [Collaboration](references/multi-agent-workflow.md) is optional.
 
-All three built-in formats support [numbered code listings](references/code-blocks.md) with editable text, a language label, a light gray background and a separate gutter. See the [rendered listing](docs/previews/latex-code.png) on page 4.
+</details>
 
-The agent draws useful diagrams and data plots proactively, places them near the first discussion and explains them. Disabling image generation still allows reproducible drawings. Text-only requests take priority. See the [time interval example](docs/sample-report.pdf). See [worked academic prompts in Chinese](references/academic-figure-examples.md). For AI-generated figures requested as vectors, generate first and [rebuild each figure](references/ppt-figure-reconstruction.md) as editable PPTX plus vector PDF by default. Compare the original, reconstruction and final insertion. Direct raster insertion skips reconstruction.
+<a id="feedback"></a>
 
-<p align="center">
-  <a href="docs/previews/intervals.png"><img src="docs/previews/intervals.png" width="512" alt="Room booking intervals"></a>
-</p>
+## How much can one comment change?
 
-[Editable PPTX](examples/sample-report/assets/intervals.pptx) · [Figure PDF](examples/sample-report/assets/intervals.pdf) · [Sample DOCX](docs/sample-report.docx). This example reconstructs a diagram based on the test program’s inputs and outputs.
+In the sixth test of the [four-page booking report](docs/sample-report.pdf), a request from 09:30 to 11:30 completely covers an existing 10:00 to 11:00 booking. Here is the instructor's comment from the exercise, translated from Chinese.
 
-**Keep project files out of the bibliography.** Source code, configuration, logs, screenshots and README files support implementation checks. Keep paths in working notes. List only verified external works cited in the text. Omit the entire section if none are used or required. See [examples](references/source-quality.md#project-evidence).
+> Use case six to explain why checking only the endpoints misses a conflict. Show the difference.
 
-## Previews
+**Before**　The paragraph calls the method effective without explaining which rule the test challenges.
 
-Each cover uses the same long title and three sample names. Select a cover or table to open the full-size image.
+[![The original section 2.2 makes a general claim about effectiveness](docs/previews/feedback-draft.png)](examples/feedback/draft.docx)
+
+**After**　Both endpoints fall outside the existing booking, yet the intervals overlap for 60 minutes. This single counterexample explains the need to calculate their intersection.
+
+[![The revised paragraph explains case six and the 60-minute intersection](docs/previews/feedback-revised.png)](examples/feedback/revised.docx)
+
+Only one body paragraph changed. The original file, annotation, tables and images survived. Both LibreOffice exports have four pages, with the first three identical at pixel level. [Annotated PDF](examples/feedback/revised.pdf) · [Inspect the edit](examples/feedback/edits.json) · [Reproduce the change](examples/feedback/README.md)
+
+### Trace each rubric item to evidence
+
+Before drafting, allocate space. After drafting, locate the text, data and explanation for each requirement. This **example** allocates 800 Chinese characters. The check locates evidence and leaves grading to the instructor.
+
+| Goal | Chars | Question |
+|---|---:|---|
+| Rule | 120 | `1.1` May two bookings touch? |
+| Logic | 160 | `1.2` Is zero overlap a valid result? |
+| Tests | 200 | `2.1` What changes across seven requests? |
+| Failure | 240 | `2.2` When does the endpoint rule fail? |
+| Limits | 80 | `2.3` Were concurrent writes tested? |
+
+[Sample rubric](examples/sample-report/checks.json) · [Run the seven cases](examples/sample-report/booking.py) · [Results CSV](examples/sample-report/results.csv) · [Writing by report type](references/report-archetypes.md)
+
+<a id="figures"></a>
+
+## One report, three ways to draw
+
+The [five-page robotics report](examples/robot-path-report/report.pdf) shows how the robot is built, asks whether it can fit between shelves and weighs the cost of a detour. Each question calls for a different kind of figure.
+
+### Show the structure and keep the parts editable
+
+| Concept | Editable PPTX |
+|:---:|:---:|
+| [<img src="examples/robot-path-report/reference.png" width="320" alt="Original cutaway concept">](examples/robot-path-report/reference.png) | [<img src="docs/previews/robot.png" width="320" alt="Export of the editable robot and labels">](examples/robot-path-report/robot.pptx) |
+
+Figure 1.1 uses 13 groups of shapes to preserve the wheel occlusion, body layers and four labels. Edit the text and colors in PowerPoint. The drawing illustrates structure and carries no dimensional claims.
+
+[Original prompt](examples/robot-path-report/prompt.txt) · [Editable PPTX](examples/robot-path-report/robot.pptx) · [Vector PDF](examples/robot-path-report/latex/figures/robot.pdf) · [Reconstruction notes](examples/robot-path-report/README.md)
+
+### Draw the routes from coordinates
+
+<p align="center"><a href="examples/robot-path-report/latex/figures/routes.tex"><img src="docs/previews/routes.png" width="620" alt="Straight path and detour with the obstacle region expanded by the robot radius"></a></p>
+
+Gray blocks represent shelves. Orange dashed outlines mark the area that the center of the robot must avoid once its radius is taken into account. Figure 3.1 comes directly from [TikZ coordinates](examples/robot-path-report/latex/figures/routes.tex).
+
+### What difference does one centimeter make?
+
+<p align="center"><a href="examples/robot-path-report/clearance.pdf"><img src="docs/previews/clearance.png" width="690" alt="Paired clearances at four radii, with the straight path reaching zero at a radius of 0.30 m"></a></p>
+
+Increasing the radius from 0.29 m to 0.30 m reduces straight-path clearance from 1 cm to zero. Contact counts as a collision in this example. The detour leaves 0.733 m of clearance and adds about 3.003 m to the trip.
+
+This supplementary plot uses Table 3.1. Recompute the eight points from the CSV, then check their positions against the axis ticks. These values come from geometry calculations. No physical robot was tested. The skill prefers PlotProof for experimental plots when available.
+
+[Source CSV](examples/robot-path-report/latex/results.csv) · [Editable SVG](examples/robot-path-report/clearance.svg) · [Vector PDF](examples/robot-path-report/clearance.pdf) · [Plotting code](examples/robot-path-report/clearance.py) · [Independent check](tests/test_clearance_figure.py)
+
+<a id="previews"></a>
+<a id="demo"></a>
+
+## Choose a layout
 
 <div align="center">
 
-| LaTeX | Typst | DOCX |
+| Word | LaTeX | Typst |
 |:---:|:---:|:---:|
-| [<img src="docs/previews/latex-cover.png" width="168" alt="LaTeX cover">](docs/previews/latex-cover.png) | [<img src="docs/previews/typst-cover.png" width="168" alt="Typst cover">](docs/previews/typst-cover.png) | [<img src="docs/previews/docx-cover.png" width="168" alt="DOCX cover">](docs/previews/docx-cover.png) |
-| [Table](docs/previews/latex-table.png) | [Table](docs/previews/typst-table.png) | [Table](docs/previews/docx-table.png) |
+| [<img src="docs/previews/docx-cover.png" width="180" alt="Word team cover">](docs/previews/docx-cover.png) | [<img src="docs/previews/latex-cover.png" width="180" alt="LaTeX team cover">](docs/previews/latex-cover.png) | [<img src="docs/previews/typst-cover.png" width="180" alt="Typst team cover">](docs/previews/typst-cover.png) |
+| [Table](docs/previews/docx-table.png) | [Table](docs/previews/latex-table.png) | [Table](docs/previews/typst-table.png) |
 
 </div>
 
-The course name uses 26 pt, the report type 18 pt and the title 16 pt. Subtitles beginning with a Chinese double dash start on a new line. The cover and contents have no visible body page numbers. Body numbering starts at 1.
+- **[Word / WPS](references/template-fidelity.md)** for institutional DOCX templates and collaboration. The skill inspects the cover, headers, footers and replaceable region on a copy. Check complex revisions and final pagination in the target application.
+- **[LaTeX](skill-assets/latex/main.tex)** for equations, cross-references and longer papers. The default toolchain uses XeLaTeX, latexmk and BibTeX.
+- **[Typst](skill-assets/typst/main.typ)** for rapid previews. Use a CLI with JSON dependency output and fonts for Chinese and English.
 
-Black three-line tables have 1.5 pt outer rules and a 0.75 pt header rule, following the [Guangxi Medical University thesis guidelines](https://yjs.gxmu.edu.cn/tzxw/tzgg/P020220527598139251134.pdf#page=12). Put captions above tables and below figures. Black full grids are available when required. Mandatory institutional specifications take priority.
+All three built-in layouts support long titles, multiple authors, a separate contents page, body numbering from page one, black three-rule tables and [editable code](references/code-blocks.md). Institutional instructions take priority. The native builds use compiler records to collect source files and rebuild the PDF in a clean directory.
 
-| Format | Use cases and requirements |
-|---|---|
-| [DOCX](references/chinese-docx-style.md) | For collaboration and school templates. Generate an editable file with Python and python-docx, then check the layout in Word or WPS. |
-| [LaTeX](skill-assets/latex/main.tex) | For equations, citations and long documents. Use XeLaTeX, latexmk, BibTeX and CJK packages. Deliver the PDF and source files. |
-| [Typst](skill-assets/typst/main.typ) | For fast previews and concise markup. Use the Typst CLI and matching fonts. Deliver the PDF and source files. |
+<p align="center"><a href="examples/robot-path-report/latex/projection.py"><img src="docs/previews/latex-code.png" width="600" alt="Editable Python on page four, with caption, language, line numbers and Chinese comments"></a></p>
 
-The agent copies supplied templates before editing. Adapting a Word template to another format may require layout changes. See [template fidelity](references/template-fidelity.md) and [native templates](references/native-templates.md).
+### Compare the same passage across formats
 
-## Writing and review
+The [multi-agent literature review](examples/multiagent-report/README.md) uses the same text and 14 sources in each format. Open a preview to compare spacing, paragraphs and citations. The historical Word sample still needs its table of contents refreshed.
 
-1. Match requirements to evidence. Separate observations from interpretations. Verify claims and citations against original sources. The default citation format is GB/T 7714-2015.
-2. Use only the tools the task needs. [Collaboration](references/multi-agent-workflow.md) is configurable. AI illustrations can explain concepts but cannot replace experimental evidence.
-3. Build and inspect the actual output. Check pagination, contents, captions, references and source completeness. Fix confirmed problems, recheck affected pages and disclose outstanding checks.
+| Word | LaTeX | Typst |
+|:---:|:---:|:---:|
+| [<img src="examples/multiagent-report/previews/docx-body.png" width="210" alt="Review text in Word">](examples/multiagent-report/report.docx) | [<img src="examples/multiagent-report/previews/latex-body.png" width="210" alt="Review text in LaTeX">](examples/multiagent-report/report-latex.pdf) | [<img src="examples/multiagent-report/previews/typst-body.png" width="210" alt="Review text in Typst">](examples/multiagent-report/report-typst.pdf) |
 
-## Verification
+[Inspect the 14 entries](examples/multiagent-report/references-ledger.json) · [Edit the diagram](examples/multiagent-report/figures/collaboration.pptx) · [LaTeX source](examples/multiagent-report/latex/main.tex) · [Typst source](examples/multiagent-report/typst/main.typ)
 
-Use Python 3.10+ and the tools for the selected format. From the repository root, run the following to exercise the available tests.
+<details>
+<summary>More reports, citations and typography</summary>
+
+- [Booking timeline](docs/previews/intervals.png) · [PPTX](examples/sample-report/assets/intervals.pptx) · [Vector PDF](examples/sample-report/assets/intervals.pdf) · [Draft](examples/sample-report/report-draft.md)
+- [Deep learning PDF](docs/deep-learning-architecture-report-demo.pdf) · [DOCX](docs/deep-learning-architecture-report-demo.docx) · [Attention diagram](docs/ai-prompting-one-pass-attention-demo.png) · [Training diagram](docs/ai-prompting-training-flow-demo.png) · [TikZ source](docs/tikz-chinese-training-flow-demo.tex)
+- Built-in covers use 26 pt for the course, 18 pt for the report type and 16 pt for the title. Three-rule tables use 1.5 pt outer rules and a 0.75 pt heading rule, following [Guangxi Medical University's guidance](https://yjs.gxmu.edu.cn/tzxw/tzgg/P020220527598139251134.pdf#page=12). A black grid is also available.
+- Default citations follow GB/T 7714-2015 numeric order. Verify external sources against the claims they support. Keep project code, logs and screenshots as evidence. Omit an unrequired bibliography when there are no external citations. See [source quality](references/source-quality.md).
+
+</details>
+
+<a id="verification"></a>
+
+## Run the checks
+
+Use Python 3.10+. After the dependencies are installed, both checks read local artifacts without network access, image generation or a model call.
 
 ```sh
-python -m pip install python-docx Pillow pypdfium2 PyMuPDF
+python -m pip install "python-docx>=1.2" Pillow pypdfium2 PyMuPDF
+python scripts/qa_report.py examples/sample-report/checks.json docs/sample-report.docx
+python scripts/qa_report.py examples/robot-path-report/checks.json examples/robot-path-report/report.pdf
+```
+
+Expect five rubric items, seven table rows and one numeric statement in the first report. Expect two items, eight rows and one statement in the second. Both `failures` arrays should be empty. Replace `docs/sample-report.docx` with `examples/feedback/draft.docx` to see the missing counterexample flagged.
+
+<details>
+<summary>Build all three examples, refresh the contents and run the tests</summary>
+
+Run from the repository root with fresh output paths. Standalone demos skip the questionnaire. During a writing task, the agent maintains a [choice record](references/intake-and-run-record.md). Replace sample content and identity fields before submission.
+
+```sh
+python scripts/route_report_output.py --format docx --draft examples/sample-report/report-draft.md --root examples/sample-report --course "软件开发实践" --title "会议室预约系统的时段冲突判定" --output output/report.docx
+python scripts/preview_docx.py output/report.docx output/checked
+python scripts/route_report_output.py --format latex --source skill-assets/latex/main.tex --output output/latex.pdf
+python scripts/route_report_output.py --format typst --source skill-assets/typst/main.typ --output output/typst.pdf
 python -m unittest discover -s tests -v
 ```
 
-During skill use, the agent records explicit choices, checks them using [report_intake.py](scripts/report_intake.py) and passes the same record to the router. Standalone CLI smoke tests remain noninteractive. Replace all example metadata and content before submission.
-
-```sh
-python scripts/route_report_output.py --format latex --source skill-assets/latex/main.tex --output output/latex.pdf
-python scripts/route_report_output.py --format typst --source skill-assets/typst/main.typ --output output/typst.pdf
-python scripts/route_report_output.py --format docx --draft examples/sample-report/report-draft.md --root examples/sample-report --course "Software Engineering" --title "Room booking conflicts" --output output/report.docx
-python scripts/preview_docx.py output/report.docx output/checked
-```
-
-The preview helper needs LibreOffice and Chinese fonts. It works on fresh DOCX builds with the built-in cover and automatic contents. It fills a copy’s TOC cache from the PDF outline, checks visible body footers and exports again to verify page numbers. Word and WPS still need their own rendering checks.
-
-[Validation notes](docs/verification-2026-12-18.md) · [Build commands](references/output-formats.md) · [Windows Word fields](references/windows-word-fields.md) · [QA checklist](references/report-qa-checklist.md) · [Platform support](docs/platform-support.md)
-
-<details>
-<summary>Earlier reports and illustration samples</summary>
-
-- [Multi-agent literature review](examples/multiagent-report/README.md) with three formats, ledger and figures. Its historical DOCX preview has an unrefreshed TOC.
-- [Deep learning report PDF](docs/deep-learning-architecture-report-demo.pdf) and [DOCX](docs/deep-learning-architecture-report-demo.docx)
-- [Attention diagram](docs/ai-prompting-one-pass-attention-demo.png), [training diagram](docs/ai-prompting-training-flow-demo.png) and [TikZ source](docs/tikz-chinese-training-flow-demo.tex)
-
-The previews above reflect the current templates.
+The DOCX preview requires LibreOffice and Chinese fonts. Use it only for a new report with a built-in cover and an automatic contents page. It fills a copy, checks the PDF outline and verifies footer numbering. Pagination can differ in Word or WPS. Check for skipped compiler tests if tools are missing.
 
 </details>
+
+[Latest verification](docs/verification-2026-12-29.md) · [Template and figure tests](docs/verification-2026-12-18.md) · [Build commands](references/output-formats.md) · [Refresh fields in Windows Word](references/windows-word-fields.md) · [Review checklist](references/report-qa-checklist.md) · [Platform support](docs/platform-support.md)
 
 ## Star History
 
