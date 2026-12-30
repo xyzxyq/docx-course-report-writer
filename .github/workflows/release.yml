@@ -1,0 +1,40 @@
+name: Package DueDone
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/releases/v*.md']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: startsWith(github.event.head_commit.message, 'release: v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check the release commit and package the skill
+        run: |
+          set -euo pipefail
+          subject="$(git log -1 --format=%s)"
+          [[ "$subject" =~ ^release:\ (v[0-9]+\.[0-9]+\.[0-9]+)$ ]]
+          tag="${BASH_REMATCH[1]}"
+          test -s "docs/releases/$tag.md"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          git archive --format=zip --prefix=duedone/ -o "DueDone-$tag.zip" HEAD
+          unzip -tq "DueDone-$tag.zip"
+          for file in SKILL.md requirements.txt scripts/bootstrap.py scripts/windows_env.ps1; do
+            unzip -p "DueDone-$tag.zip" "duedone/$file" > /dev/null
+          done
+          sha256sum "DueDone-$tag.zip" > SHA256SUMS
+      - name: Publish the versioned bundle and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "DueDone-$TAG.zip" SHA256SUMS \
+            --target "$GITHUB_SHA" --title "DueDone $TAG" --notes-file "docs/releases/$TAG.md" --latest
