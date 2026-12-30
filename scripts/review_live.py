@@ -14,6 +14,7 @@ import time
 from report_pair import FORMATS, prepare
 from review_pages import digest, manifest
 from review_session import check, require, transaction
+from route_report_output import project_link
 
 
 def run_preview(stale, cmd, *, timeout, **options):
@@ -55,8 +56,10 @@ def follow(root, state, args):
         require(source.is_relative_to(project) and not root.is_relative_to(project),
                 "入口须在独立的源码目录内，审阅会话须放在该目录外")
     check((state["server"] or {}).get("live"), "旧服务尚未支持实时预览。请先 stop 再 resume 恢复同一会话。")
+    previous = state["versions"][-1]
     state["tracking"] = dict(key=secrets.token_hex(12), source=str(source), project=str(project),
-                             engine=args.latex_engine)
+                             engine=args.latex_engine, office=args.office or previous.get("office_request"),
+                             preferred_office=previous.get("office"))
     state.setdefault("live", {})["phase"] = "building"
 
 
@@ -73,7 +76,14 @@ def signature(config):
     else:
         # Watch local includes, bibliography and artwork as well as the entry file.
         for parent, dirs, names in os.walk(config["project"]):
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d != "__pycache__"]
+            keep = []
+            for d in dirs:
+                try:
+                    if not d.startswith(".") and d != "__pycache__" and not project_link(Path(parent) / d):
+                        keep.append(d)
+                except OSError:
+                    continue
+            dirs[:] = keep
             paths.extend(Path(parent) / name for name in names if not name.startswith((".", "~$")))
     stamps = []
     for path in paths:
@@ -128,6 +138,7 @@ class Preview:
                 return run_preview(lambda: self.config != config or signature(config) != stamp, cmd, **options)
 
             args = argparse.Namespace(command="progress", source=source, project_root=Path(config["project"]),
+                                      office=config.get("office"), preferred_office=config.get("preferred_office"),
                                       latex_engine=config["engine"], intake=None, runner=runner)
             version = prepare(self.root, args)
             discard = version["dir"]

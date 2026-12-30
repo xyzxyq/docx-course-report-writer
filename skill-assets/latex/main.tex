@@ -1,13 +1,14 @@
 % Copy this folder, replace metadata/body/bibliography, then compile with latexmk -xelatex.
-\documentclass[UTF8,a4paper,fontset=fandol,zihao=5,openany]{ctexrep}
+\documentclass[UTF8,a4paper,fontset=none,zihao=5,openany]{ctexrep}
+% Keep the original face when available. Some TeX Live builds ship Yinshui instead.
+\IfFontExistsTF{FandolSong-Regular.otf}{\ctexset{fontset=fandol}}{\ctexset{fontset=yinshui}}
 \usepackage[margin=25.4mm]{geometry}
-\usepackage{graphicx,booktabs,array,amsmath,lmodern}
+\usepackage{graphicx,booktabs,array,amsmath,amssymb,lmodern}
 \usepackage[sort&compress]{gbt7714}
 \usepackage{caption}
 \input{report-code.tex}
 \usepackage[hidelinks]{hyperref}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
-% Fandol is bundled with TeX Live: deterministic CJK choice on Windows and macOS.
 \ctexset{
   chapter={format=\centering\heiti\bfseries\fontsize{16}{20}\selectfont,
     beforeskip=12pt,afterskip=6pt},

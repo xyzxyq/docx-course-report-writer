@@ -53,3 +53,9 @@ The reliable route is:
 5. Treat blank or near-blank pages as blocking unless explicitly allowed and documented.
 
 Contact sheets help find suspect pages quickly, but they can hide a page-level failure. contact sheets are an index, not the proof.
+
+## Three Windows report runs
+
+- Treat a screenshot of formatting requirements as a visual template. Rebuild its table and heading hierarchy as editable content. A reference heading may start a page through direct formatting, an inherited style or a section break. Confirm the rendered result as well.
+- For conversions, check the approved text, figures, code, tables, links and page flow. Convert only real labels in [native templates](native-templates.md). Check the page following every changed table for a stranded row or paragraph.
+- Preserve the compiler exit code before reading logs in PowerShell. Wait for the producing process to finish before reading generated files. Keep model runtimes, project-specific packages and experiment caches separate from the report environment. Reuse compatible environments and verified results. Close any memory-mapped weights and child processes before removing temporary data on Windows. A cleanup failure should prompt a check of saved results before repeating a long run.

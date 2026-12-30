@@ -42,7 +42,9 @@ class ReviewHTTP(unittest.TestCase):
         return [sys.executable, "-B", str(CLI), command, "--session", str(self.session), *map(str, args)]
 
     def call(self, command, *args, fail=False):
-        r = subprocess.run(self.cmd(command, *args), capture_output=True, text=True, timeout=15)
+        # A new LibreOffice profile can take longer than a control request.
+        timeout = 120 if command in {"start", "first", "publish"} else 15
+        r = subprocess.run(self.cmd(command, *args), capture_output=True, encoding="utf-8", timeout=timeout)
         self.assertEqual(bool(r.returncode), fail, r.stderr + r.stdout)
         return json.loads(r.stderr if fail else r.stdout)
 
@@ -69,7 +71,7 @@ class ReviewHTTP(unittest.TestCase):
 class InteractiveReview(ReviewHTTP):
     def test_interactive_wait_survives_handoffs(self):
         with subprocess.Popen(self.cmd("setup", "--output", self.output, "--no-open", "--wait", "--timeout", 8),
-                              stdout=subprocess.PIPE, text=True) as proc:
+                              stdout=subprocess.PIPE, encoding="utf-8") as proc:
             self.attach(json.loads(proc.stdout.readline()))
             self.addCleanup(self.call, "stop")
             form = dict(title="课程报告", template="builtin", style="课程心得", format="typst",
@@ -77,13 +79,13 @@ class InteractiveReview(ReviewHTTP):
             self.api("intake", dict(revision=0, form=form))
             self.assertEqual(json.loads(proc.communicate(timeout=10)[0])["event"], "intake.submitted")
         with subprocess.Popen(self.cmd("return", "--message", "请核对课程名", "--timeout", 8),
-                              stdout=subprocess.PIPE, text=True) as proc:
+                              stdout=subprocess.PIPE, encoding="utf-8") as proc:
             self.assertEqual(json.loads(proc.stdout.readline())["event"], "batch.returned")
             state = self.api("state")
             self.assertEqual(state["protocol"], 2)
             self.assertNotIn("interactive", state)
-            self.api("intake", dict(revision=state["revision"], form=dict(form, course="新课程")))
-            self.assertEqual(json.loads(proc.communicate(timeout=10)[0])["answers"]["course"], "新课程")
+            self.api("intake", dict(revision=state["revision"], form=dict(form, course="新课程📝")))
+            self.assertEqual(json.loads(proc.communicate(timeout=10)[0])["answers"]["course"], "新课程📝")
         returned = self.call("return", "--message", "请核对署名", "--no-wait", "--timeout", 1)
         self.assertEqual(returned["event"], "batch.returned")
 
@@ -98,15 +100,39 @@ class WriteSetup(ReviewHTTP):
         self.attach(self.call("setup", "--no-open", "--project-root", self.project, "--output", self.output))
         self.addCleanup(self.call, "stop")
 
+    def test_image_is_a_template_and_never_an_editable_draft(self):
+        from urllib.parse import urlencode
+        upload = "upload?" + urlencode(dict(role="template", revision=0, name="报告模板.PNG"))
+        data = (ROOT / "assets/logo.png").read_bytes()
+        self.api(upload, data, **{"Content-Type": "application/octet-stream"})
+        self.api("intake", dict(revision=1, form=dict(self.form, template="existing")), expected=400)
+        self.api("intake", dict(revision=1, form=dict(self.form, template="provided")))
+        event = self.call("wait", "--timeout", "2")
+        template, = event["answers"]["materials"]
+        self.assertEqual(template["role"], "template")
+        self.assertEqual(Path(template["path"]).read_bytes(), data)
+
     def test_material_boundaries_and_private_handoff(self):
         from urllib.parse import urlencode
         source = self.project / "演示资料.csv"
         source.write_text("test,1")
         outside = self.root / "other.csv"
         outside.write_text("outside")
-        (self.project / "escape.csv").symlink_to(outside)
+        escape = "escape.csv"
+        try:
+            (self.project / escape).symlink_to(outside)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            # Non-admin Windows accounts can create a directory junction.
+            import _winapi
+            external = self.root / "external"
+            external.mkdir()
+            (external / "other.csv").write_text("outside")
+            _winapi.CreateJunction(str(external), str(self.project / "junction"))
+            escape = "junction/other.csv"
         (self.project / ".private.txt").write_text("private")
-        for path in ("../other.csv", str(outside), "escape.csv", ".private.txt", "missing.pdf"):
+        for path in ("../other.csv", str(outside), escape, ".private.txt", "missing.pdf"):
             self.api("link", dict(role="reference", path=path, revision=0), expected=400)
         link = dict(role="reference", path=source.name, revision=0)
         state = self.api("link", link)
@@ -230,7 +256,7 @@ class LiveReview(ReviewHTTP):
         self.assertTrue(self.api("v/1/page-1.png").startswith(b"\x89PNG"))
         self.assertEqual(self.call("wait", "--timeout", 1)["event"], "waiting")
         with subprocess.Popen(self.cmd("wait", "--watch", "--timeout", 8),
-                              stdout=subprocess.PIPE, text=True) as proc:
+                              stdout=subprocess.PIPE, encoding="utf-8") as proc:
             submit = self.queue()
             batch = json.loads(proc.communicate(timeout=10)[0].splitlines()[-1])
         self.assertEqual(batch["event"], "batch.submitted")
@@ -407,7 +433,7 @@ class NativePair(unittest.TestCase):
             (project / "personal.txt").write_text("unrelated")
             args = [sys.executable, "-B", str(CLI), "export", "--source", str(main),
                     "--output", str(root / "delivery"), *extra]
-            result = subprocess.run(args, text=True, capture_output=True, timeout=90)
+            result = subprocess.run(args, encoding="utf-8", capture_output=True, timeout=90)
             self.assertEqual(result.returncode, 0, result.stderr[-800:])
             pair = json.loads(result.stdout)
             with ZipFile(pair["editable"]) as sources:
@@ -440,7 +466,7 @@ class RevisedContents(unittest.TestCase):
             doc.save(changed)
             original = changed.read_bytes()
             result = subprocess.run([sys.executable, "-B", str(CLI), "export", "--source", str(changed),
-                                     "--output", str(root / "out")], text=True, capture_output=True, timeout=90)
+                                     "--output", str(root / "out")], encoding="utf-8", capture_output=True, timeout=90)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(changed.read_bytes(), original)
             pair = json.loads(result.stdout)

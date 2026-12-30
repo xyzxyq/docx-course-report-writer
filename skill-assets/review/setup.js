@@ -206,12 +206,17 @@ async function setupAction(action, payload, query = '') {
 function initPicker(container) {
   const role = container.dataset.material
   const title = { reference: '添加参考文件', template: '添加模板或现稿', logo: '添加校徽' }[role]
-  const accept = { template: '.docx,.dotx,.pdf,.tex,.typ,.zip,.odt,.doc', logo: '.png,.jpg,.jpeg,.webp,.svg,.pdf' }
+  const accept = { template: '.docx,.dotx,.pdf,.tex,.typ,.zip,.odt,.doc,.png,.jpg,.jpeg,.webp', logo: '.png,.jpg,.jpeg,.webp,.svg,.pdf' }
   container.innerHTML = `<ul></ul><div class="fileActions">
     <button type="button" class="pick">${I('Plus')}${title}</button>
     ${server.canLink ? '<button type="button" class="attachLocal">' + I('FileSearch') + '项目路径</button>' : ''}
     <input type="file" aria-label="${title}" hidden ${role === 'reference' ? 'multiple' : ''}>
     </div><div class="linkFile" hidden><input type="text" aria-label="项目文件路径" placeholder="项目内路径，如 docs/作业要求.pdf"><button type="button" class="soft">添加</button></div>`
+  if (role === 'template') {
+    const hint = document.createElement('small')
+    hint.textContent = '可用图片或 PDF 说明版式。沿用现稿时请提供可编辑文件。'
+    container.append(hint)
+  }
   const picker = container.querySelector('input[type=file]')
   if (accept[role]) picker.accept = accept[role]
   container.querySelector('.pick').onclick = () => picker.click()

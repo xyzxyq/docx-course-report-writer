@@ -17,6 +17,8 @@ For native formats the main agent must author or edit the appropriate native sou
 
 ## Probe only the selected route
 
+On Windows follow [runtime selection and recovery](windows-runtime.md). Add `--verify` to export and render a disposable sample. DOCX defaults to automatic provider selection. Use `--office word`, `--office wps` or `--office libreoffice` to require a specific provider. Check `office_warnings` and verify pagination after a provider change.
+
 Use Python 3.10+ with `python-docx>=1.2` for Word documents and comments, Pillow for image operations, pypdfium2 for PDF checks and PyMuPDF for paired export, review pages and vector insertion. The [README](../README.md#verification) includes a setup command. Do not assume `python` and `python3` resolve to the same environment.
 
 ```sh
@@ -82,7 +84,7 @@ Word-specific rules apply only to DOCX. There is no mandatory TikZ figure count.
 
 ## LibreOffice preview with checked TOC page numbers
 
-For a fresh or revised DOCX using the built-in cover, DueDone automatic TOC and body numbering, use `python scripts/preview_docx.py output/report.docx output/checked`. Requires python-docx, pypdfium2, installed Chinese fonts and LibreOffice (`--soffice <path>` if needed). Use a new output directory. The tool removes matching incomplete font subsets from the bundled template in the working copy. It checks the exported cover for mixed Chinese fonts on the same heading line and checks the built-in TOC against PDF outline destinations and body footers. For custom templates, preserve their font definitions and inspect the exported pages. A confirmed setup record supplies DOCX cover metadata to the build route. Use `--template` and `--school-logo` only after verifying the actual files. It preserves the input, refreshes changed headings or page numbers in a copy and exports again to verify convergence. Review both outputs. On macOS the helper uses Homebrew fontconfig if available and no FONTCONFIG_FILE is set. Missing glyphs, mismatched TOC entries, missing headings or stale results must be resolved before delivery.
+For a fresh or revised DOCX using the built-in cover, DueDone automatic TOC and body numbering, use `python scripts/preview_docx.py output/report.docx output/checked`. Requires python-docx, pypdfium2, installed Chinese fonts and an available DOCX exporter (`--soffice <path>` to select a LibreOffice executable). Use a new output directory. The tool removes matching incomplete font subsets from the bundled template in the working copy. It checks the exported cover for mixed Chinese fonts on the same heading line and checks the built-in TOC against PDF outline destinations and body footers. For custom templates, preserve their font definitions and inspect the exported pages. A confirmed setup record supplies DOCX cover metadata to the build route. Use `--template` and `--school-logo` only after verifying the actual files. It preserves the input, refreshes changed headings or page numbers in a copy and exports again to verify convergence. Review both outputs. On macOS the helper uses Homebrew fontconfig if available and no FONTCONFIG_FILE is set. Missing glyphs, mismatched TOC entries, missing headings or stale results must be resolved before delivery.
 
 This narrow helper does not update arbitrary Office fields or custom templates. For those use the target application's field update and export. Do not claim Word/WPS fidelity from a LibreOffice preview.
 

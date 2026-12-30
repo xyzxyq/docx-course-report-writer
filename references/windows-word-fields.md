@@ -2,7 +2,7 @@
 
 ## Preferred path
 
-On Windows, prefer Microsoft Word COM automation to update:
+Work on a copy. For automated export use [provider selection](windows-runtime.md). When Microsoft Word is required, use Word COM to update:
 
 - table of contents
 - page-related fields
@@ -26,8 +26,7 @@ Use `scripts/update_word_fields.ps1`.
 Recommended command:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass `
-  -File "$env:CODEX_HOME\skills\duedone\scripts\update_word_fields.ps1" `
+.\scripts\update_word_fields.ps1 `
   -DocxPath report.docx `
   -ExportPdf `
   -UseAsciiTemp
@@ -65,7 +64,7 @@ This fallback is acceptable and often more robust than trying to force every too
 
 Recommended pattern:
 
-1. Close stale `WINWORD.EXE` instances only when they are blocking automation and `-KillExistingWord` is safe for the current task.
+1. Keep interactive Office sessions open. Do not terminate other processes.
 2. Create a temp directory such as `%TEMP%\report_work`.
 3. Copy the DOCX to a simple name such as `report.docx`.
 4. Run `scripts/update_word_fields.ps1` there with optional PDF export.
@@ -101,7 +100,7 @@ Treat these as blocking issues unless the user accepts the limitation:
 
 - If Word COM is unavailable, document that the TOC field was inserted but still needs a Word-side refresh.
 - If the DOCX opens interactively but automation fails, retry with `-UseAsciiTemp`.
-- If stale Word processes lock the file, ask only if closing Word could destroy user work; otherwise use `-KillExistingWord` for unattended report automation.
+- If a file is locked, use a separate working copy. The former `-KillExistingWord` switch is disabled.
 - If PDF export fails after field update, keep the updated DOCX and run visual QA through another available renderer, documenting the limitation.
 
 ## Fallback when Word is unavailable

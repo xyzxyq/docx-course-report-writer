@@ -10,7 +10,7 @@ const { createHash } = require('node:crypto')
 const root = path.join(__dirname, '..')
 const work = fs.mkdtempSync(path.join(tmpdir(), 'duedone-review-'))
 const output = path.join(work, 'final')
-const python = process.env.PYTHON || 'python3'
+const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
 const run = (...args) => execFileSync(python, ['-B', ...args], { cwd: root, encoding: 'utf8' })
 const command = (action, ...args) => [
   'scripts/live_review.py',

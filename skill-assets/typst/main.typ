@@ -1,8 +1,10 @@
 // Copy this folder and replace metadata/body/references before delivery.
 // Use `typst fonts` to check the chosen CJK family; record any substitution.
-#let cjk-font = "Songti SC" // Windows: "SimSun"; portable install: "Noto Serif CJK SC".
-#let heading-font = "Heiti SC" // Windows: "SimHei"; portable install: "Noto Sans CJK SC".
-#let latin-font = "Times New Roman"
+// When compiling directly on Windows, pass --input duedone-platform=windows.
+#let windows = sys.inputs.at("duedone-platform", default: "") == "windows"
+#let cjk-font = sys.inputs.at("duedone-body", default: if windows { "SimSun" } else { "Songti SC" })
+#let heading-font = sys.inputs.at("duedone-heading", default: if windows { "SimHei" } else { "Heiti SC" })
+#let latin-font = sys.inputs.at("duedone-latin", default: "Times New Roman")
 #let school-logo = none // Or a verified local path such as "assets/school-logo.png".
 #let course = "课程名称"
 #let title = "报告题目"

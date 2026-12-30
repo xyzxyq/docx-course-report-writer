@@ -7,9 +7,8 @@ import io
 from pathlib import Path
 import shutil
 import tempfile
-from zipfile import BadZipFile, ZipFile
 
-from check_environment import find_soffice
+from office_export import word_pair
 from report_intake import check as check_intake
 from review_pages import digest, snapshot
 from route_report_output import build_native
@@ -17,27 +16,8 @@ from route_report_output import build_native
 FORMATS = {".docx": "docx", ".tex": "latex", ".typ": "typst"}
 
 
-def word_pair(source, work, runner=None):
-    from preview_docx import export_pdf, preview
-
-    soffice = find_soffice()
-    if not soffice:
-        raise ValueError("DOCX 预览需要 LibreOffice，请安装后将 soffice 加入 PATH。")
-    try:
-        with ZipFile(source) as archive:
-            main = archive.read("word/document.xml")
-    except (BadZipFile, KeyError) as exc:
-        raise ValueError("无法打开 Word 稿，请检查 DOCX 文件是否完整、未加密。") from exc
-    folder = work / "word"
-    editable = folder / source.name
-    if b"ReportCoverMetadata" in main and (
-            "目录将在 Word 中更新。".encode() in main or b"PAGEREF ReportHeading" in main):
-        preview(source, folder, soffice, runner=runner)
-        return editable, editable.with_suffix(".pdf")
-    folder.mkdir()
-    shutil.copyfile(source, editable)
-    pdf = export_pdf(editable, folder, "-env:UserInstallation=" + (work / "profile").as_uri(), soffice, runner=runner)
-    return editable, pdf
+def office_details(version):
+    return {key: version[key] for key in ("office", "office_warnings") if key in version}
 
 
 def prepare(session: Path, args):
@@ -53,8 +33,12 @@ def prepare(session: Path, args):
     with tempfile.TemporaryDirectory(prefix="duedone-export-") as temp:
         work = Path(temp).resolve()
         log = None
+        details = {}
         if fmt == "docx":
-            editable, pdf = word_pair(source, work, runner)
+            office = getattr(args, "office", None) or "auto"
+            editable, pdf, details = word_pair(source, work, runner, office=office,
+                                               preferred=getattr(args, "preferred_office", None))
+            details["office_request"] = office
         else:
             project = (args.project_root or source.parent).expanduser().resolve()
             if session.is_relative_to(project):
@@ -84,7 +68,7 @@ def prepare(session: Path, args):
             if log:
                 shutil.copyfile(log, folder / "build.log")
             version.update(format=fmt, editable=editable.name, editable_sha=digest(private_copy),
-                           pdf=pdf.name)
+                           pdf=pdf.name, **details)
         except Exception:
             shutil.rmtree(folder, ignore_errors=True)
             raise
@@ -123,4 +107,4 @@ def deliver(root: Path, version: dict, destination: Path):
             if temp.exists():
                 shutil.rmtree(temp)
     return {"format": version["format"], "editable": str(files[0][1]), "pdf": str(files[1][1]),
-            "pdf_sha": version["sha"], "pages": version["count"]}
+            "pdf_sha": version["sha"], "pages": version["count"], **office_details(version)}

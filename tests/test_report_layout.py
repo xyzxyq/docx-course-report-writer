@@ -94,7 +94,7 @@ class WordLayoutTest(unittest.TestCase):
 
     def test_editable_code_blocks_have_separate_numbering(self):
         self.draft.write_text("# 方法\n代码题：边界判定\n```python\ndef f(x):\n\t# 中文 [1]\n\n"
-                              "    return x < 1\n```\n```sql\nSELECT 1;\n```\n# 复核\n```\nA\n```\n")
+                              "    return x < 1\n```\n```sql\nSELECT 1;\n```\n# 复核\n```\nA\n```\n", encoding="utf-8")
         doc = self.build()
         titles = [p for p in doc.paragraphs if p.text.startswith("代码")]
         self.assertEqual([p.text for p in titles], ["代码 1.1　边界判定\tPython", "代码 1.2\tSQL", "代码 2.1"])
@@ -110,7 +110,7 @@ class WordLayoutTest(unittest.TestCase):
         self.assertEqual(block._tbl.xpath('./w:tblPr/w:tblBorders/w:insideH/@w:val'), ['nil'])
 
     def test_unclosed_code_cannot_swallow_the_rest_of_the_report(self):
-        self.draft.write_text("# 方法\n```python\nx = 1\n# 结果\n")
+        self.draft.write_text("# 方法\n```python\nx = 1\n# 结果\n", encoding="utf-8")
         self.assertIn("Missing closing code fence", self.build(ok=False))
 
     def test_black_rules_logo_and_caption(self):

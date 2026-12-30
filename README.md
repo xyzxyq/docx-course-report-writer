@@ -23,7 +23,13 @@
 
 ## 开始使用
 
-首次安装，可以从[最新正式版](https://github.com/xyzxyq/DueDone/releases/latest)下载 `DueDone-v*.zip`，把解压得到的 `duedone` 文件夹放进 `~/.codex/skills/`。也可以用 Git 安装，方便以后更新。
+**首次安装推荐把下面这句话发给 Agent。**
+
+> 请安装 https://github.com/xyzxyq/DueDone 到我的技能目录。按 INSTALL.md 创建独立环境，自动补齐依赖，实际导出 DOCX、Typst 和 LaTeX 的中文样例并验证 PDF，告诉我各格式是否可用。
+
+只需要一种格式时，可以在请求里写明。安装完整 TeX 环境可能需要下载数百 MB。Agent 会先检查已有工具，失败时保留已通过的部分。详见[首次安装与验收](INSTALL.md)。
+
+手动安装可以从[最新正式版](https://github.com/xyzxyq/DueDone/releases/latest)下载 `DueDone-v*.zip`，把解压得到的 `duedone` 文件夹放进 `~/.codex/skills/`。也可以用 Git 安装，方便以后更新。
 
 ```sh
 git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
@@ -31,7 +37,7 @@ git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 
 **已安装旧版？** 先备份本地改动。若 `duedone` 目录还不存在，把 `~/.codex/skills/docx-course-report-writer` 改名为 `duedone`。通过 Git 安装的用户可在该目录内运行 `git pull --ff-only`。手动安装的副本请用新版文件更新。
 
-在 Codex 中附上材料，点名 `$duedone`。可以直接试试这两种请求。
+手动解压或克隆后也要让 Agent 执行 `INSTALL.md`。重启 Codex 以加载新技能。在 Codex 中附上材料，点名 `$duedone`。可以直接试试这两种请求。
 
 > 用 $duedone，根据任务书、实验日志和评分表写一份 3500 字左右的实验报告。用学校 Word 模板，保留封面，正式文风。不用 AI 生图，用实测数据画结果图。重点分析失败用例。
 
@@ -82,7 +88,7 @@ git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 
 审阅页只监听本机地址，无需部署网站。改稿和生图由当前 Agent 处理。手动关页不会定稿。确认定稿后，本机校验两份文件并尝试关闭预览标签页。若浏览器阻止自动关闭，看到「已定稿」即可返回对话。宿主中断时可从原会话恢复。想跳过页面就说「直接交付原件和 PDF」。
 
-安装[运行依赖](#verification)和 LibreOffice 后，可以从仓库根目录体验下面的命令。单独运行命令行会输出批注供处理，自动改稿需要在 Agent 对话中使用 `$duedone`。
+安装[运行依赖](#verification)并配置 DOCX 导出工具后，可以从仓库根目录体验下面的命令。单独运行命令行会输出批注供处理，自动改稿需要在 Agent 对话中使用 `$duedone`。
 
 ```sh
 python scripts/live_review.py start --source examples/feedback/draft.docx --session output/review --output output/final --wait --watch
@@ -204,8 +210,10 @@ python scripts/live_review.py start --source examples/feedback/draft.docx --sess
 
 使用 Python 3.10+。安装依赖后，下面两条检查命令直接读取仓库成稿，无需联网、生图或调用模型。
 
+Windows 用户可按[环境配置与实测](docs/platform-support.md#windows-powershell)准备独立虚拟环境。在仓库或技能根目录首次运行 `.\scripts\windows_env.ps1 -Install -Format all`，新终端运行 `.\scripts\windows_env.ps1`。用 `python scripts/check_environment.py --format docx --verify --json` 实测导出和页面渲染。也可用 `--office word`、`--office wps` 或 `--office libreoffice` 固定工具。详见[环境与故障恢复](references/windows-runtime.md)。
+
 ```sh
-python -m pip install "python-docx>=1.2" Pillow pypdfium2 PyMuPDF
+python -m pip check
 python scripts/qa_report.py examples/sample-report/checks.json docs/sample-report.docx
 python scripts/qa_report.py examples/robot-path-report/checks.json examples/robot-path-report/report.pdf
 ```
@@ -225,7 +233,7 @@ python scripts/live_review.py export --source skill-assets/typst/main.typ --outp
 python -m unittest discover -s tests -v
 ```
 
-每条 `export` 命令会新建一个目录，放入可编辑原件和对应 PDF。DOCX 导出需要 LibreOffice 和中文字体。内置封面和自动目录的稿件每轮都会在副本中复核标题、目录页码和正文页脚。复杂域和分页请在目标 Word/WPS 中确认。缺少相应编译器时请留意测试跳过项。
+每条 `export` 命令会新建一个目录，放入可编辑原件和对应 PDF。DOCX 需要中文字体和可用的导出接口。Windows 支持自动尝试 LibreOffice、Word 和已注册 COM 的 WPS 文字。内置封面和自动目录的稿件每轮都会在副本中复核标题、目录页码和正文页脚。复杂域和分页请在目标 Word/WPS 中确认。缺少相应编译器时请留意测试跳过项。
 
 </details>
 

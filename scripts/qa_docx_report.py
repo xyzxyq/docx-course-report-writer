@@ -109,12 +109,48 @@ def has_toc_field(xml: str) -> bool:
     return bool(re.search(r"TOC\s+\\o|TOC\\o|TOC ", xml))
 
 
-def has_page_break_before_reference(xml: str) -> bool:
-    reference_pos = xml.rfind("参考文献")
-    if reference_pos < 0:
+def has_page_break_before_reference(doc: Document) -> bool:
+    """Check the actual heading, including inherited paragraph formatting."""
+    def ends_in_break(para):
+        for node in reversed(list(para._p.iter())):
+            tag = node.tag.rsplit("}", 1)[-1]
+            if tag == "lastRenderedPageBreak" or (tag == "br" and node.get(wtype) == "page"):
+                return True
+            if tag in {"drawing", "pict"} or (tag == "t" and (node.text or "").strip()):
+                return False
         return False
-    before_reference = xml[max(0, reference_pos - 1500) : reference_pos]
-    return bool(re.search(r'<w:br w:type="page"|<w:lastRenderedPageBreak', before_reference))
+
+    wtype = "{" + W_NS["w"] + "}type"
+    paras = doc.paragraphs
+    for index in range(len(paras) - 1, -1, -1):
+        para = paras[index]
+        if not HEADING.fullmatch(normalized_text(para.text)):
+            continue
+        before = para.paragraph_format.page_break_before
+        style, seen = para.style, set()
+        while before is None and style is not None and style.style_id not in seen:
+            seen.add(style.style_id)
+            before = style.paragraph_format.page_break_before
+            style = style.base_style
+        if before:
+            return True
+        for node in para._p.iter():
+            tag = node.tag.rsplit("}", 1)[-1]
+            if tag == "lastRenderedPageBreak" or (tag == "br" and node.get(wtype) == "page"):
+                return True
+            if tag == "t" and (node.text or "").strip():
+                break
+        if not index or para._p.getprevious() is not paras[index - 1]._p:
+            return False
+        previous = paras[index - 1]
+        section = previous._p.find("./w:pPr/w:sectPr", W_NS)
+        if section is not None:
+            # Section start type belongs to the section containing the heading.
+            following = para._p.xpath("following::w:sectPr[1]/w:type/@w:val")
+            if not following or following[0] in ("nextPage", "oddPage", "evenPage"):
+                return True
+        return ends_in_break(previous)
+    return False
 
 
 def has_body_page_number_restart(xml: str, doc: Document) -> bool:
@@ -279,7 +315,7 @@ def main() -> int:
     table_count = sum(not table._tbl.xpath('./w:tblPr/w:tblCaption[@w:val="ReportCoverMetadata" or @w:val="ReportCodeBlock"]')
                       for table in doc.tables)
     toc_field = has_toc_field(xml)
-    reference_pagebreak = has_page_break_before_reference(xml)
+    reference_pagebreak = has_page_break_before_reference(doc)
     body_page_start_1 = has_body_page_number_restart(xml, doc)
     front_matter_page_fields = front_matter_has_page_fields(docx_path)
     plain_citations = plain_body_citation_markers(doc)

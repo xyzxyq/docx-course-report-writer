@@ -8,10 +8,23 @@ import json
 import re
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+
+def build_hint(log: str) -> str:
+    if "does not exist in the document" in log and "label" in log:
+        return "核对实际标签。转换正文时用 report_crossrefs.typst_refs，避免把样图角度当图号。"
+    if "Misplaced \\noalign" in log and ("\\bottomrule" in log or "\\midrule" in log):
+        return r"检查表格行末 \\ 和插入位置。把 \input 的数据行与横线放在同一片段，或直接内联数据行。"
+    if "Undefined control sequence" in log and "\\varnothing" in log:
+        return r"请加载 amssymb，或按原意使用 \emptyset。"
+    if "xeCJK_boundary" in log:
+        return r"检查中文 TikZ 节点换行，尝试用 align=center 和 minimum width 替代固定 text width。"
+    return ""
 
 
 def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 300, *, runner=None) -> str:
@@ -21,7 +34,14 @@ def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 300, *, runner=
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Build timed out after {timeout}s: {cmd[0]}") from exc
     if proc.returncode:
-        raise RuntimeError(f"Build failed ({proc.returncode}): {cmd[0]}\n{proc.stdout}\n{proc.stderr}")
+        log = f"{proc.stdout}\n{proc.stderr}"
+        hint = build_hint(log)
+        if len(log) > 6000:
+            # Keep the offending line even when late latexmk summaries bury it.
+            hit = re.search(r"(?im)^(?:! |error:|.*?\.tex:\d+:|l\.\d+ )", log)
+            at = max(0, hit.start() - 300) if hit else 0
+            log = log[at:at + 3200] + "\n ... \n" + log[-2400:]
+        raise RuntimeError(f"Build failed ({proc.returncode}): {cmd[0]}\n{hint}\n{log}")
     return proc.stdout + "\n" + proc.stderr
 
 
@@ -41,7 +61,7 @@ def _publish(candidate: Path, output: Path, force: bool) -> None:
 
 def _generate_docx(args: argparse.Namespace) -> None:
     cmd = [
-        sys.executable,
+        sys.executable, "-X", "utf8",
         str(Path(__file__).resolve().parent / "build_report.py"),
         "--draft", str(args.draft),
         "--output", str(args.output),
@@ -102,13 +122,50 @@ def build_docx(args: argparse.Namespace) -> None:
     print(f"DOCX generated (fields/layout not finalized): {args.output}")
 
 
+def project_link(path: Path) -> bool:
+    # Python 3.10/3.11 do not expose Path.is_junction().
+    return path.is_symlink() or (os.name == "nt" and
+                                 getattr(path.lstat(), "st_reparse_tag", 0) == stat.IO_REPARSE_TAG_MOUNT_POINT)
+
+
+def _compiler_path(name: str) -> Path:
+    # Typst records canonical Win32 paths. Path.resolve() retains an explicit
+    # extended prefix, so comparing those paths with the staging root fails.
+    if os.name == "nt" and name.startswith("\\\\?\\"):
+        if name[4:8].upper() == "UNC\\":
+            name = "\\\\" + name[8:]
+        elif re.match(r"[a-zA-Z]:\\", name[4:]):
+            name = name[4:]
+    return Path(name)
+
+
+def _typst_fonts(executable):
+    installed = set(_run([executable, "fonts"], timeout=15).splitlines())
+    families = {
+        "body": ("SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC"),
+        "heading": ("SimHei", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "SimSun", "Noto Serif CJK SC", "Noto Serif SC"),
+        "latin": ("Times New Roman", "Libertinus Serif"),
+    }
+    chosen = {}
+    for key, options in families.items():
+        face = next((name for name in options if name in installed), None)
+        if not face:
+            raise RuntimeError(f"Typst 缺少 {key} 字体，请用 typst fonts 核对并安装 {options[0]} 或 {options[1]}。")
+        chosen[key] = face
+    return chosen
+
+
 def _compile(args, executable, project, work, artifacts):
     artifacts.mkdir()
     if args.format == "typst":
         candidate = artifacts / "report.pdf"
         deps = artifacts / "inputs.json"
-        cmd = [executable, "compile", "--root", str(project), "--deps", str(deps),
-               str(work), str(candidate)]
+        cmd = [executable, "compile", "--root", str(project), "--deps", str(deps)]
+        if os.name == "nt" and b"duedone-platform" in work.read_bytes():
+            cmd.extend(["--input", "duedone-platform=windows"])
+            for key, face in _typst_fonts(executable).items():
+                cmd.extend(["--input", f"duedone-{key}={face}"])
+        cmd.extend([str(work), str(candidate)])
     else:
         candidate = artifacts / (work.stem + ".pdf")
         flag = {"xelatex": "-xelatex", "lualatex": "-lualatex", "pdflatex": "-pdf"}[args.latex_engine]
@@ -116,13 +173,20 @@ def _compile(args, executable, project, work, artifacts):
                "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
                "-outdir=" + str(artifacts), "./" + work.name]
     log = _run(cmd, cwd=work.parent, timeout=args.timeout, runner=getattr(args, "runner", None))
+    if args.format == "typst" and "--input" in cmd:
+        log = "Typst inputs: " + " ".join(cmd[cmd.index("--input"):-2]) + "\n" + log
     if not candidate.is_file() or candidate.stat().st_size < 8:
         raise RuntimeError("Compiler produced no fresh PDF")
     with candidate.open("rb") as pdf:
         if pdf.read(5) != b"%PDF-":
             raise RuntimeError("Compiler output is not a PDF")
     if args.format == "typst":
-        names = json.loads(deps.read_text(encoding="utf-8"))["inputs"]
+        try:
+            names = json.loads(deps.read_text(encoding="utf-8-sig"))["inputs"]
+            if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+                raise ValueError
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise RuntimeError("Typst 未生成有效的 JSON 依赖清单，请检查 typst compile --help 的 --deps 支持。") from exc
     else:
         # BibTeX reads the bibliography outside the TeX engine's .fls recorder.
         fls = (artifacts / (work.stem + ".fls")).read_text(encoding="utf-8")
@@ -133,7 +197,7 @@ def _compile(args, executable, project, work, artifacts):
     original = (args.project_root or args.source.parent).resolve()
     intake = args.intake.resolve() if args.intake else None
     for name in set(names):
-        path = (work.parent / name).resolve()
+        path = (work.parent / _compiler_path(name)).resolve()
         if path.is_relative_to(original) or path == intake:
             raise RuntimeError(f"Compiler read the original workspace: {path}. Use relative project paths.")
         if path.is_relative_to(project) and path.is_file():
@@ -175,8 +239,8 @@ def build_native(args: argparse.Namespace, *, preview=False) -> Path | None:
                         or (output.parent != root and output.parent.is_relative_to(root)
                             and path == output.parent)):
                     excluded.append(name)
-                elif path.is_symlink():
-                    raise RuntimeError(f"Symlink in project: {path}; use a self-contained source project")
+                elif project_link(path):
+                    raise RuntimeError(f"Symlink or junction in project: {path}; use a self-contained source project")
             return excluded
 
         shutil.copytree(root, project, ignore=ignore)
@@ -249,8 +313,10 @@ def main() -> None:
     parser.add_argument("--force", action="store_true", help="Replace an existing output file only after a successful build")
     args = parser.parse_args()
 
+    from report_intake import VISUAL_TEMPLATES, check
+    if args.template and args.template.suffix.lower() in VISUAL_TEMPLATES:
+        parser.error("图片或 PDF 只能作为版式参考。请将复现后的可编辑 DOCX 传给 --template。")
     if args.intake:
-        from report_intake import check
         try:
             choices = check(args.intake, args.format)
         except (OSError, ValueError) as exc:
@@ -267,7 +333,14 @@ def main() -> None:
             if choices.get("identity") == "placeholder" and (args.student_name or args.student_id):
                 parser.error("The confirmed cover reserves blank name and student ID fields")
             if choices["template"] == "provided" and not args.template:
-                parser.error("Pass a copy of the supplied DOCX with --template or edit the source directly")
+                items = choices.get("materials") or []
+                templates = [item for item in items if isinstance(item, dict) and item.get("role") == "template"]
+                if len(templates) == 1 and Path(str(templates[0].get("name"))).suffix.lower() in VISUAL_TEMPLATES:
+                    if not args.no_default_template:
+                        parser.error("请按图片或 PDF 复现可编辑版式，用 --template 提供复现的 DOCX，"
+                                     "或 --no-default-template 生成无内置封面的底稿后按图排版。")
+                else:
+                    parser.error("Pass a copy of the supplied DOCX with --template or edit the source directly")
             if choices["template"] in ("none", "builtin") and args.template:
                 parser.error("The supplied DOCX differs from the confirmed template choice")
             if choices["template"] == "none":
@@ -305,8 +378,8 @@ def main() -> None:
             parser.error("Output must not overwrite an input or template")
     elif not args.source or not args.source.is_file() or args.source.suffix.lower() != {"latex": ".tex", "typst": ".typ"}[args.format]:
         parser.error("Native route requires an existing --source with the selected format's extension")
-    args.output.parent.mkdir(parents=True, exist_ok=True)
     try:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         if args.format == "docx":
             build_docx(args)
         else:
@@ -316,4 +389,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from portable_tools import activate
+    activate()
     main()

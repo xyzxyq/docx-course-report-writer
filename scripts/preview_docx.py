@@ -170,6 +170,11 @@ def export_pdf(source: Path, folder: Path, profile: str, soffice: str, *, runner
     """Export a working copy without rewriting custom templates or existing Word fields."""
     # Some bundled macOS headless builds cannot find the system's CJK fonts.
     env = os.environ.copy()
+    if sys.platform == "win32":
+        # A headless PDF export can block on an offline network printer.
+        # Limit these settings to the converter, leaving desktop Office alone.
+        env.setdefault("SAL_DISABLE_PRINTERLIST", "1")
+        env.setdefault("SAL_DISABLE_DEFAULTPRINTER", "1")
     if sys.platform == "darwin" and not env.get("FONTCONFIG_FILE"):
         for config in (Path("/opt/homebrew/etc/fonts/fonts.conf"), Path("/usr/local/etc/fonts/fonts.conf")):
             if config.is_file():
@@ -235,14 +240,31 @@ def preview(source: Path, output: Path, soffice: str, *, runner=None) -> None:
 
 
 if __name__ == "__main__":
-    from check_environment import find_soffice
+    from portable_tools import activate
+    activate()
+    from office_export import OFFICES, word_pair
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path, help="New directory for the DOCX copy and matching PDF")
-    parser.add_argument("--soffice", default=find_soffice() or "soffice")
+    engine = parser.add_mutually_exclusive_group()
+    engine.add_argument("--soffice", help="Use this specific LibreOffice executable")
+    engine.add_argument("--office", choices=OFFICES, default="auto")
     args = parser.parse_args()
     try:
-        preview(args.source, args.output, args.soffice)
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        if args.soffice:
+            preview(args.source, args.output, args.soffice)
+        else:
+            if args.output.exists() or args.output.is_symlink():
+                raise ValueError("Choose a new output directory")
+            if args.source.suffix.lower() != ".docx":
+                raise ValueError("Expected .docx input")
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
+                editable, _, details = word_pair(args.source, Path(tmp), office=args.office)
+                editable.parent.rename(args.output)
+                print("Office:", details["office"])
+                for warning in details["office_warnings"]:
+                    print(warning, file=sys.stderr)
+    except (ValueError, OSError, RuntimeError, ImportError, subprocess.SubprocessError) as error:
         parser.error(str(error))

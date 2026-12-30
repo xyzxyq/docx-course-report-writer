@@ -20,15 +20,19 @@ Keep `report-code.tex` or `report-code.typ` with the main file. See [editable co
 ## LaTeX
 
 - Entry: `main.tex`; bibliography: `references.bib`.
-- Requires latexmk, XeLaTeX, ctex, Fandol, gbt7714/BibTeX, geometry, caption, graphicx, booktabs, array, Latin Modern, amsmath, fvextra, needspace, tcolorbox and hyperref (available in a full TeX Live installation). Do not install an entire distribution without checking the host first.
-- CJK uses TeX Live's Fandol explicitly for portability; Latin uses Times New Roman when available, otherwise TeX Gyre Termes. These are declared substitutions from Word fonts, not a guarantee of identical glyph metrics.
+- Requires latexmk, XeLaTeX, ctex, Fandol or Yinshui, gbt7714/BibTeX, geometry, caption, graphicx, booktabs, array, Latin Modern, amsmath, amssymb, fvextra, needspace, tcolorbox and hyperref. Check the host before installing packages.
+- The template prefers Fandol and falls back to Yinshui with a compatible ctex package. Latin text uses Times New Roman when available, otherwise TeX Gyre Termes. Confirm the fonts and pagination after a change of platform.
 - Change the `\Report...` metadata commands. Write native chapters/sections, `\label` / `\ref`, and `\cite{key}`. Use `\bibliographystyle{gbt7714-numerical}` once; that style selects superscript numeric citations. Avoid the obsolete `super` package option, which also inserts a bibliography-style command.
 - latexmk handles internal passes for TOC/BibTeX/reference convergence. These are compiler passes, not extra agent review rounds. Do not manually invoke repeated identical builds after convergence.
 
+When a Chinese TikZ node fails at `xeCJK_boundary`, test `align=center` with `minimum width` and explicit line breaks. For `Misplaced \noalign` at a booktabs rule, inline the data rows or move the rule into the same input file and verify row terminators. The template loads `amssymb` for `\varnothing`.
+
 ## Typst
 
+For a conversion, map each confirmed caption number to a real label in the new document. When preparing regular prose in Python, use `from report_crossrefs import typst_refs` with `scripts` on the module path, then `typst_refs("如图 1 所示", {"图1": "fig-method"})` for an existing `<fig-method>`. Leave captions, code, existing markup, angles such as “样图 270°” and unmapped numbers alone. Escape literal Typst text separately and check unresolved references after compilation.
+
 - Entry: `main.typ`; bibliography: `references.bib`.
-- Requires Typst and installed CJK/Latin fonts. Run `typst fonts` once, then set the three font variables at the top. Defaults suit macOS: Songti SC, Heiti SC, Times New Roman. Windows commonly uses SimSun, SimHei, Times New Roman; Noto CJK is another explicit option if installed. Do not silently accept missing-font warnings.
+- Check available families with `typst fonts`. The router passes `--input duedone-platform=windows` on Windows so the built-in template selects SimSun and SimHei. Pass this option when rebuilding directly with the Typst CLI on Windows. Other hosts default to Songti SC and Heiti SC. Set the three font variables explicitly if the CJK faces or Times New Roman are unavailable.
 - Readability defaults: 10.5 pt body, explicit text edges totaling 1 em plus 6.5 pt leading (17 pt baseline gap), 12.5 pt paragraph spacing, and heading block spacing of 24 pt above / 12 pt below. Bibliography uses 10 pt text with 4 pt leading and 10 pt paragraph spacing. Typst's [leading](https://typst.app/docs/reference/model/par/#parameters-leading) is the gap between text frames, not a line-spacing multiplier. Check actual PDF line distances and title/paragraph separation; fewer pages or absence of clipping does not establish readable density.
 - Edit cover variables; use native headings, `@label` and `@bibliography-key`. The built-in `gb-7714-2015-numeric` CSL style provides the citation/bibliography format. Confirm actual typography against the assignment. See the [official bibliography documentation](https://typst.app/docs/reference/model/bibliography/).
 - Figure/table counters reset per chapter. Cross-chapter references resolve the heading counter at the target location using the [counter location API](https://typst.app/docs/reference/introspection/counter/), so a table in chapter 2 remains table 2.1 when cited from chapter 3.

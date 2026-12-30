@@ -6,13 +6,13 @@ from pathlib import Path
 import secrets
 import shutil
 
-from report_intake import questions
+from report_intake import VISUAL_TEMPLATES, questions
 from review_session import check, require, string
 
 MIB = 1024 * 1024
 MAX_FILE = 32 * MIB
 EXTENSIONS = {
-    "template": ".docx .dotx .pdf .tex .typ .zip .odt .doc",
+    "template": ".docx .dotx .tex .typ .zip .odt .doc " + " ".join(VISUAL_TEMPLATES),
     "logo": ".jpg .jpeg .png .svg .pdf .webp",
     "reference": (".docx .doc .odt .pdf .tex .typ .bib .md .txt .csv .tsv .xlsx .xls .pptx .ppt "
                   ".json .log .zip .png .jpg .jpeg .webp .svg .mmd .drawio .py .ipynb .r"),
@@ -111,6 +111,9 @@ def submit(setup, form, root):
         if item["role"] != "reference" and form[item["role"]] not in ("provided", "existing"):
             continue
         path = Path(item["path"])
+        if item["role"] == "template" and form["template"] == "existing":
+            require(path.suffix.lower() not in VISUAL_TEMPLATES - {".pdf"},
+                    "图片是排版参考。请选择使用学校或自备模板，或添加可编辑现稿。")
         if item["linked"]:
             require(project_file(setup["project"], str(path), root) == path, "项目文件位置已变化。")
         require(path.is_file() and path.stat().st_size == item["size"], "材料已变化，请重新添加。")

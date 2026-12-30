@@ -5,6 +5,8 @@ import argparse
 import json
 from pathlib import Path
 
+VISUAL_TEMPLATES = {".png", ".jpg", ".jpeg", ".webp", ".pdf"}
+
 
 def questions(record: dict) -> dict[str, str]:
     if not isinstance(record, dict):

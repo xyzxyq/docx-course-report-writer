@@ -7,7 +7,6 @@ import hmac
 from io import BytesIO
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import mimetypes
 import os
 from pathlib import Path
 import re
@@ -21,7 +20,8 @@ import tempfile
 from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
-from report_pair import DeliveryError, FORMATS, deliver, prepare
+from office_export import OFFICES
+from report_pair import DeliveryError, FORMATS, deliver, office_details, prepare
 from review_pages import changes, digest, manifest
 from review_live import Preview, follow, stop_following
 from review_setup import MAX_FILE, new_setup, setup_update
@@ -36,6 +36,9 @@ STATIC = {"/": WEB / "index.html", "/logo.png": ASSETS / "assets" / "logo.png",
           **{"/" + filename: WEB / filename for filename in
              ("review.css", "review.js", "icons.svg", "sync.js", "setup.js", "setup.css")}}
 LIMIT = 2 * 1024 * 1024
+# Do not depend on Windows registry associations, particularly for .js files.
+WEB_TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html",
+             ".svg": "image/svg+xml", ".png": "image/png"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -73,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if not post and url.path in STATIC:
             file = STATIC[url.path]
-            return self.reply(200, file.read_bytes(), mimetypes.guess_type(file)[0])
+            return self.reply(200, file.read_bytes(), WEB_TYPES[file.suffix])
         if not post and url.path == "/health":
             return self.reply(200, {"instance": self.server.instance})
         auth = self.headers.get("Authorization", "")
@@ -152,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             self.dispatch()
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
             pass
         except Conflict as exc:
             self.reply(409, {"error": str(exc)})
@@ -174,7 +177,8 @@ def serve(root):
         http.instance = secrets.token_hex(16)
         with transaction(root) as state:
             check(not state["server"], "另一进程已启动本会话")
-            state["server"] = {"port": http.server_port, "token": http.token, "instance": http.instance, "live": True}
+            state["server"] = {"port": http.server_port, "token": http.token, "instance": http.instance,
+                               "pid": os.getpid(), "live": True}
         preview = Preview(root, http.instance)
         closing = None
         try:
@@ -200,9 +204,28 @@ def serve(root):
                     state["server"] = None
 
 
+def stop(root):
+    with transaction(root) as state:
+        server = state["server"]
+        state["server"] = None
+    # On Windows a paused process may still hold the SQLite database and
+    # server.log open. Wait for that instance to exit before returning control.
+    if os.name == "nt" and server and server.get("pid"):
+        import _winapi
+        try:
+            handle = _winapi.OpenProcess(_winapi.SYNCHRONIZE, False, server["pid"])
+        except OSError:
+            return  # Already exited or no longer accessible.
+        try:
+            if _winapi.WaitForSingleObject(handle, 5000) == _winapi.WAIT_TIMEOUT:
+                raise RuntimeError("已暂停审阅，后台任务仍在退出，请稍后再移动会话目录。")
+        finally:
+            _winapi.CloseHandle(handle)
+
+
 def files(root, version):
     folder = root / version["dir"]
-    return {"format": version["format"], "pages": version["count"],
+    return {"format": version["format"], "pages": version["count"], **office_details(version),
             "editable_snapshot": str(folder / version["editable"]),
             "pdf": str(folder / "report.pdf"), "pdf_sha": version["sha"]}
 
@@ -316,6 +339,8 @@ def publish(root, args):
                 check(digest(file.with_suffix(verdict["vector_format"])) == verdict["vector_sha"],
                       "矢量图已变化，请重新确认")
     previous = initial["versions"][-1]
+    args.office = args.office or previous.get("office_request")
+    args.preferred_office = previous.get("office")
     require(FORMATS.get(args.source.suffix.lower()) == previous["format"], "同一审阅会话须保持源格式")
     check(digest(Path(previous["source"])) == previous["source_sha"],
           "原始源文件已变化。请核对外部修改，保留副本后再继续。")
@@ -340,6 +365,22 @@ def publish(root, args):
 
 def emit(value):
     print(pack(value), flush=True)
+
+
+def failure(exc):
+    result = {"error": str(exc)}
+    winerror = getattr(exc, "winerror", None)
+    if winerror in (32, 33) or isinstance(exc, PermissionError):
+        result.update(code="file_access", hint="检查文件占用与目录写权限。保留原稿和会话，改用可写的工作副本或新交付目录。")
+    elif winerror == 206:
+        result.update(code="path_length", hint="使用较短的本地工作路径，不要覆盖原稿。")
+    elif winerror in (39, 112) or getattr(exc, "errno", None) == 28:
+        result.update(code="disk_full", hint="检查临时目录与交付目录所在磁盘的剩余空间。")
+    elif isinstance(exc, ImportError):
+        result.update(code="dependency", hint="在运行技能的同一 Python 环境中检查 requirements.txt。")
+    elif isinstance(exc, sqlite3.Error):
+        result.update(code="session_store", hint="核对本地会话目录和 SQLite 文件。保留现有会话，先用 status 检查。")
+    return result
 
 
 def main():
@@ -369,6 +410,7 @@ def main():
             if name not in {"first", "progress"}:
                 cmd.add_argument("--intake", type=Path)
             cmd.add_argument("--latex-engine", choices=["xelatex", "lualatex", "pdflatex"], default="xelatex")
+            cmd.add_argument("--office", choices=OFFICES, help="选择 DOCX 导出接口，默认自动探测并沿用上次选择")
         if name in {"setup", "start", "deliver", "export"}:
             cmd.add_argument("--output", type=Path, required=name != "deliver", help="新建的最终交付目录")
         if name == "start":
@@ -437,8 +479,7 @@ def main():
         emit({"connected": running(data["server"]), **for_browser(data),
               **(files(root, data["versions"][-1]) if data["version"] else {})})
     elif action == "stop":
-        with transaction(root) as state:
-            state["server"] = None
+        stop(root)
         emit({"event": "review.paused"})
     elif action == "figure":
         emit(add_figure(root, args))
@@ -474,10 +515,14 @@ def main():
 
 
 if __name__ == "__main__":
+    from portable_tools import activate
+    activate()
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         main()
     except KeyboardInterrupt:
         sys.exit(130)
     except (OSError, ValueError, sqlite3.Error, RuntimeError, ImportError, subprocess.SubprocessError) as exc:
-        print(pack({"error": str(exc)}), file=sys.stderr)
+        print(pack(failure(exc)), file=sys.stderr)
         sys.exit(1)

@@ -124,7 +124,7 @@ class VectorDeliveryTest(unittest.TestCase):
                 (work / f).write_bytes((source / f).read_bytes())
             subprocess.run([sys.executable, work / "experiment.py"], cwd=work, check=True)
             for f in ("results.csv", "results.tex"):
-                self.assertEqual((work / f).read_text(), (source / f).read_text())
+                self.assertEqual((work / f).read_text(encoding="utf-8"), (source / f).read_text(encoding="utf-8"))
         with pymupdf.open(root / "report.pdf") as report:
             self.assertEqual(5, len(report))
             self.assertEqual(len(report[2].get_drawings()), result["paths"])

@@ -10,10 +10,24 @@ param(
 
     [switch]$KillExistingWord,
 
-    [switch]$KeepTemp
+    [switch]$KeepTemp,
+
+    [ValidateSet("Word.Application", "KWPS.Application", "WPS.Application")]
+    [string]$ProgId = "Word.Application",
+
+    [switch]$ReadOnlyExport
 )
 
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$comType = [type]::GetTypeFromProgID($ProgId)
+if (-not $comType) { throw "Unregistered Office interface: $ProgId" }
+$serverKey = "Registry::HKEY_CLASSES_ROOT\CLSID\{$($comType.GUID)}\LocalServer32"
+$server = (Get-Item -LiteralPath $serverKey).GetValue('')
+if (($ProgId -eq 'Word.Application' -and $server -match '[\\/"]k?wps\.exe(?=["\s]|$)') -or
+    ($ProgId -ne 'Word.Application' -and $server -match '[\\/"]winword\.exe(?=["\s]|$)')) {
+    throw "The COM server for $ProgId belongs to a different application."
+}
 
 function Invoke-WordFieldUpdate {
     param(
@@ -25,9 +39,10 @@ function Invoke-WordFieldUpdate {
         [switch]$DoExportPdf
     )
 
-    $resolvedDocx = (Resolve-Path $InputDocx).Path
+    $resolvedDocx = (Resolve-Path -LiteralPath $InputDocx).Path
     $word = $null
     $doc = $null
+    $privateInstance = $false
 
     function Set-TocTabStops {
         param(
@@ -62,67 +77,80 @@ function Invoke-WordFieldUpdate {
     }
 
     try {
-        $word = New-Object -ComObject Word.Application
-        $word.Visible = $false
+        $word = New-Object -ComObject $ProgId
+        # Some providers reuse an interactive application. Never change it.
+        if ($word.Visible -or $word.Documents.Count -ne 0) {
+            throw "The provider returned a shared Office instance."
+        }
+        $privateInstance = $true
         $word.DisplayAlerts = 0
-
-        $doc = $word.Documents.Open($resolvedDocx)
-
-        foreach ($toc in $doc.TablesOfContents) {
-            $toc.Update()
+        $security = $word.AutomationSecurity
+        try {
+            $word.AutomationSecurity = 3
+            $doc = $word.Documents.Open($resolvedDocx, $false, [bool]$ReadOnlyExport, $false)
+        } finally {
+            if ($null -ne $security) { $word.AutomationSecurity = $security }
         }
-
-        Set-TocTabStops -Document $doc
-
-        foreach ($toc in $doc.TablesOfContents) {
-            $toc.Update()
+        if (-not $ReadOnlyExport) {
+            foreach ($toc in $doc.TablesOfContents) { $toc.Update() }
+            Set-TocTabStops -Document $doc
+            foreach ($toc in $doc.TablesOfContents) { $toc.Update() }
+            foreach ($tof in $doc.TablesOfFigures) { $tof.Update() }
+            $null = $doc.Fields.Update()
+            $doc.Save()
         }
-
-        foreach ($tof in $doc.TablesOfFigures) {
-            $tof.Update()
-        }
-
-        $null = $doc.Fields.Update()
-        $doc.Save()
 
         if ($DoExportPdf) {
             if (-not $OutputPdf) {
                 $OutputPdf = [System.IO.Path]::ChangeExtension($resolvedDocx, ".pdf")
             }
-            $doc.ExportAsFixedFormat($OutputPdf, 17)
+            try {
+                $doc.ExportAsFixedFormat($OutputPdf, 17)
+            } catch {
+                if ($ProgId -eq "Word.Application" -or (Test-Path -LiteralPath $OutputPdf)) { throw }
+                $doc.SaveAs2($OutputPdf, 17)
+            }
         }
     }
     finally {
-        if ($doc -ne $null) {
-            $doc.Close($false)
-        }
-        if ($word -ne $null) {
-            $word.Quit()
+        try {
+            if ($null -ne $doc) { $doc.Close($false) }
+        } finally {
+            if ($privateInstance -and $word.Documents.Count -eq 0 -and -not $word.Visible) {
+                $word.Quit()
+            }
         }
         [System.GC]::Collect()
         [System.GC]::WaitForPendingFinalizers()
     }
 
-    Write-Output "Updated Word fields for: $resolvedDocx"
+    if (-not $ReadOnlyExport) { Write-Output "Updated fields using $ProgId for: $resolvedDocx" }
     if ($DoExportPdf) {
         Write-Output "Exported PDF to: $OutputPdf"
     }
 }
 
 if ($KillExistingWord) {
-    Get-Process WINWORD -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    Write-Output "Closed existing WINWORD processes because -KillExistingWord was set."
+    throw "Closing unrelated Office processes is unsupported. Use a working copy."
 }
+if ($ReadOnlyExport -and -not $ExportPdf) { throw "ReadOnlyExport requires ExportPdf." }
 
-$sourceDocx = (Resolve-Path $DocxPath).Path
+$sourceDocx = (Resolve-Path -LiteralPath $DocxPath).Path
 
 if (-not $PdfOutPath -and $ExportPdf) {
     $PdfOutPath = [System.IO.Path]::ChangeExtension($sourceDocx, ".pdf")
 }
+elseif ($ExportPdf) {
+    # Word's working directory can differ from PowerShell's.
+    $PdfOutPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PdfOutPath)
+    if ($PdfOutPath -eq $sourceDocx) {
+        throw "Choose a PDF destination distinct from the input DOCX."
+    }
+}
 
 if ($UseAsciiTemp) {
     $workRoot = Join-Path $env:TEMP "docx_report_word_fields"
-    $stamp = Get-Date -Format "yyyyMMdd_HHmmss_fff"
+    $stamp = [guid]::NewGuid().ToString("N")
     $workDir = Join-Path $workRoot $stamp
     New-Item -ItemType Directory -Path $workDir -Force | Out-Null
 
@@ -133,7 +161,7 @@ if ($UseAsciiTemp) {
     Write-Output "Using ASCII temp path: $workDir"
     Invoke-WordFieldUpdate -InputDocx $tempDocx -OutputPdf $tempPdf -DoExportPdf:$ExportPdf
 
-    Copy-Item -LiteralPath $tempDocx -Destination $sourceDocx -Force
+    if (-not $ReadOnlyExport) { Copy-Item -LiteralPath $tempDocx -Destination $sourceDocx -Force }
     if ($ExportPdf) {
         Copy-Item -LiteralPath $tempPdf -Destination $PdfOutPath -Force
     }

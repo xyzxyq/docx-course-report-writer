@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -34,6 +35,28 @@ class OutputRoutesTest(unittest.TestCase):
             target.with_suffix('.fls').write_text('INPUT ' + cmd[-1])
             target.with_suffix('.fdb_latexmk').write_text('')
         target.write_bytes(b'%PDF-1.7\nnew artifact\n%%EOF')
+
+    def test_screenshot_requires_conscious_reconstruction_and_never_replaces_docx(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(router, "build_docx") as build:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            draft.write_text("body")
+            form = root / "intake.json"
+            record = dict(template="provided", logo="none", ai=False, style="正式", format="docx",
+                          materials=[dict(role="template", name="学校要求.png")])
+            form.write_text(json.dumps(record))
+            args = ("--format", "docx", "--intake", form, "--draft", draft, "--output", root / "test.docx")
+            with self.assertRaises(SystemExit):
+                self.call(*args, "--template", root / "学校要求.png")
+            with self.assertRaises(SystemExit):
+                self.call(*args)
+            self.call(*args, "--no-default-template", "--no-toc")
+            self.assertTrue(build.call_args.args[0].no_default_template)
+            record["materials"][0]["name"] = "school.docx"
+            form.write_text(json.dumps(record))
+            with self.assertRaises(SystemExit):
+                self.call(*args, "--no-default-template")
+            build.assert_called_once()
 
     def test_missing_format_does_not_default_to_docx(self):
         with patch.object(router, "build_docx") as build:
@@ -154,6 +177,23 @@ class OutputRoutesTest(unittest.TestCase):
             self.assertFalse(result["available"])
             self.assertIn("python-docx>=1.2", result["status"])
         self.assertTrue(env._check_docx_route()["available"])
+
+    def test_windows_office_found_outside_path(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(env.platform, "system", return_value="Windows"), \
+                patch.object(env, "_which", return_value=None), patch.dict(os.environ, {"ProgramFiles": tmp}, clear=True):
+            folder = Path(tmp) / "LibreOffice" / "program"
+            folder.mkdir(parents=True)
+            for name in ("soffice.exe", "soffice.com"):
+                (folder / name).touch()
+                self.assertEqual(env.find_soffice(), str(folder / name))
+
+    @unittest.skipUnless(os.name == "nt", "Win32 path semantics")
+    def test_windows_compiler_paths(self):
+        for name in (r"C:\中文 project\main.typ", r"\\server\share\main.typ"):
+            extended = "\\\\?\\UNC\\" + name[2:] if name.startswith("\\\\") else "\\\\?\\" + name
+            self.assertEqual(router._compiler_path(extended), Path(name))
+            self.assertEqual(router._compiler_path(name), Path(name))
+        self.assertEqual(router._compiler_path("../chapter.typ"), Path("../chapter.typ"))
 
     def test_failed_version_probe_is_unavailable(self):
         failure = subprocess.CompletedProcess(['typst'], 1, '', 'broken')

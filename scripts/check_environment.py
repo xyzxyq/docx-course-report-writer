@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,18 @@ def _which(cmd: str) -> str | None:
 
 
 def find_soffice() -> str | None:
+    if platform.system() == "Windows":
+        # The console launcher waits for conversion and forwards diagnostics.
+        office = _which("soffice.com") or _which("soffice") or _which("libreoffice")
+        if office:
+            return office
+        for key in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+            if base := os.environ.get(key):
+                for name in ("soffice.com", "soffice.exe"):
+                    path = Path(base) / "LibreOffice" / "program" / name
+                    if path.is_file():
+                        return str(path)
+        return None
     office = _which("soffice") or _which("libreoffice")
     mac_app = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
     return office or (str(mac_app) if mac_app.is_file() else None)
@@ -34,9 +48,11 @@ def _run_version(cmd: str) -> tuple[bool, str]:
     if not exe:
         return False, "missing"
     try:
-        out = subprocess.run([exe, "--version"], capture_output=True, text=True, check=False, timeout=5)
+        out = subprocess.run([exe, "--version"], capture_output=True, encoding="utf-8",
+                             errors="replace", check=False, timeout=5)
         lines = (out.stdout or out.stderr or "").strip().splitlines()
-        return out.returncode == 0, (lines[0][:140] if lines else f"exit={out.returncode}, no version text")
+        line = next((line for line in lines if cmd.lower() in line.lower()), lines[0] if lines else "")
+        return out.returncode == 0, line[:140] or f"exit={out.returncode}, no version text"
     except Exception as exc:  # pragma: no cover - defensive for platform/runtime failures
         return False, f"present: {exe} (version query failed: {exc})"
 
@@ -52,8 +68,12 @@ def _is_docx_ready() -> tuple[bool, str]:
 
 
 def _check_docx_route() -> dict[str, Any]:
+    from office_export import exporters
     available, detail = _is_docx_ready()
+    candidates = [{"name": name, "command": cmd, "progid": progid} for name, cmd, progid in exporters()]
     return {
+        "office_candidates": candidates,
+        "export_candidate_found": bool(candidates),
         "available": available,
         "status": detail,
         "scope": "generation dependency only; no field/layout verification",
@@ -129,7 +149,8 @@ def build_report(formats: list[str]) -> EnvironmentReport:
             routes[fmt] = {"available": False, "status": "unsupported format"}
         else:
             routes[fmt] = checker()
-            review = {"PyMuPDF": importlib.util.find_spec("pymupdf") is not None}
+            review = {"PyMuPDF": importlib.util.find_spec("pymupdf") is not None,
+                      "Pillow": importlib.util.find_spec("PIL") is not None}
             if fmt == "docx":
                 review.update(LibreOffice=bool(find_soffice()),
                               pypdfium2=importlib.util.find_spec("pypdfium2") is not None)
@@ -144,8 +165,51 @@ def build_report(formats: list[str]) -> EnvironmentReport:
     )
 
 
+def verify(fmt, office):
+    """Run the real exporter on a bundled fixture without publishing or opening a browser."""
+    root = Path(__file__).resolve().parents[1]
+    sample = {"docx": "examples/feedback/draft.docx", "latex": "skill-assets/latex/main.tex",
+              "typst": "skill-assets/typst/main.typ"}[fmt]
+    try:
+        import pymupdf
+        from PIL import Image
+        from review_pages import snapshot
+        with tempfile.TemporaryDirectory(prefix="duedone-verify-") as tmp:
+            folder = Path(tmp)
+            cmd = [sys.executable, "-X", "utf8", str(root / "scripts/live_review.py"), "export",
+                   "--source", str(root / sample), "--output", str(folder / "中文 test"), "--office", office]
+            result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=660)
+            if result.returncode:
+                error = result.stderr.strip()
+                try:
+                    error = json.loads(error)["error"]
+                except (ValueError, TypeError, KeyError):
+                    pass
+                raise RuntimeError(error if len(error) < 2400 else error[:400] + " ... " + error[-1900:])
+            pair = json.loads(result.stdout)
+            pdf = Path(pair["pdf"])
+            version = snapshot(folder, pdf, None)
+            with Image.open(folder / version["dir"] / "page-1.png") as image:
+                image.verify()
+            with pymupdf.open(pdf) as doc:
+                if "课程报告" not in "".join(doc[0].get_text().split()):
+                    raise ValueError("无法从样例封面提取中文，请检查字体和 PDF 导出接口。")
+            return {"ok": True, "pages": version["count"],
+                    **{key: pair[key] for key in ("office", "office_warnings") if key in pair}}
+    except Exception as exc:
+        # Broken packages and failed converters must not hide the other routes.
+        return {"ok": False, "error": str(exc), "next": {
+            "docx": "检查 Python 依赖及 office_candidates。可用 --office 指定已安装的接口。",
+            "latex": "检查 latexmk、XeLaTeX、BibTeX、ctex 和中文字体。保留源码及编译日志。",
+            "typst": "检查 typst compile --help 的 --deps 支持及 typst fonts 字体清单。",
+        }[fmt]}
+
+
 def main() -> int:
+    from office_export import OFFICES
     parser = argparse.ArgumentParser(description="Probe local capabilities for report output routes.")
+    parser.add_argument("--verify", action="store_true", help="Export and render bundled samples in a temporary directory")
+    parser.add_argument("--office", choices=OFFICES, default="auto", help="DOCX provider for --verify")
     parser.add_argument(
         "--format",
         action="append",
@@ -182,6 +246,10 @@ def main() -> int:
         required.update({"docx", "latex", "typst"})
     formats = sorted(set(args.formats or required or ["docx", "latex", "typst"]) | required)
     report = build_report(formats)
+    if args.verify:
+        for fmt, detail in report.routes.items():
+            detail["verification"] = verify(fmt, args.office)
+            detail["status"] = "sample export and render passed" if detail["verification"]["ok"] else "sample verification failed"
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -196,6 +264,8 @@ def main() -> int:
         print(f"has_wsl: {report.has_wsl}")
         for fmt, detail in report.routes.items():
             print(f"{fmt}: {detail['status']} ({detail['available']})")
+            if args.verify:
+                print(json.dumps(detail["verification"], ensure_ascii=False))
 
     required = set(args.require)
     if args.strict:
@@ -208,8 +278,12 @@ def main() -> int:
         can_typst = report.routes.get("typst", {}).get("available", False)
         print(f"summary: docx={can_docx} latex={can_latex} typst={can_typst}", file=sys.stderr if args.json else sys.stdout)
 
-    return 0 if not missing else 3
+    failed = args.verify and any(not r["verification"]["ok"] for r in report.routes.values())
+    return 3 if missing or failed else 0
 
 
 if __name__ == "__main__":
+    from portable_tools import activate
+    activate()
+    sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())

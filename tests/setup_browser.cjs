@@ -8,7 +8,7 @@ const cwd = path.resolve(__dirname, '..')
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'duedone-setup-'))
 const session = path.join(temp, 'review')
 const project = path.join(temp, 'project')
-const run = (...args) => execFileSync(process.env.PYTHON || 'python3', ['-B', ...args], { cwd, encoding: 'utf8' })
+const run = (...args) => execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-B', ...args], { cwd, encoding: 'utf8' })
 const call = (cmd, ...args) => JSON.parse(run('scripts/live_review.py', cmd, '--session', session, ...args))
 const sample = path.join(cwd, 'examples/feedback/draft.docx')
 

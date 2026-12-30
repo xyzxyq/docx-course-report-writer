@@ -1021,7 +1021,7 @@ def prepare_references(tokens: list[tuple[str, Any]], refs_path: Path | None) ->
 
 
 def build(args: argparse.Namespace) -> None:
-    draft_text = args.draft.read_text(encoding="utf-8")
+    draft_text = args.draft.read_text(encoding="utf-8-sig")
     report_title = infer_report_title(draft_text, args.output, args.title)
     template_path, used_default_template = resolve_template(args)
     user_template = bool(template_path and not used_default_template)

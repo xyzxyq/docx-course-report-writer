@@ -23,6 +23,12 @@ This Codex skill began with a semester's worth of course reports. Use it for lab
 
 ## Get started
 
+**Ask your agent to install and verify DueDone.**
+
+> Install https://github.com/xyzxyq/DueDone in my skills directory. Follow INSTALL.md, prepare the isolated environment, install missing dependencies and test the DOCX, Typst and LaTeX samples through PDF rendering. Report the status of each format.
+
+Name one format to limit downloads. A full TeX installation may download several hundred MB. For a manual installation, follow [the installation guide](INSTALL.md) after extracting or cloning and restart Codex to load the skill.
+
 Download `DueDone-v*.zip` from the [latest release](https://github.com/xyzxyq/DueDone/releases/latest) and place the extracted `duedone` folder in `~/.codex/skills/`. For easy updates, you can also install with Git.
 
 ```sh
@@ -82,7 +88,7 @@ DueDone prefills your choices for a new report and keeps unaffected settings whe
 
 The viewer listens only on the local machine. The current agent handles revisions and image generation, waiting until you submit or finish. Closing the tab manually leaves the review open. After approval, DueDone verifies both files and tries to close the preview tab. If the browser keeps it open, return to the chat when you see **已定稿**. If your host interrupts the conversation, resume the saved session. To skip the viewer, ask for direct delivery of both files.
 
-Install the [Python dependencies](#verification) and LibreOffice, then run the example from the repository root. The standalone command returns the submitted comments. Use `$duedone` in an agent conversation for automatic revisions.
+Install the [Python dependencies](#verification) and configure a DOCX exporter, then run the example from the repository root. The standalone command returns the submitted comments. Use `$duedone` in an agent conversation for automatic revisions.
 
 ```sh
 python scripts/live_review.py start --source examples/feedback/draft.docx --session output/review --output output/final --wait --watch
@@ -204,8 +210,10 @@ The [multi-agent literature review](examples/multiagent-report/README.md) uses t
 
 Use Python 3.10+. After the dependencies are installed, both checks read local artifacts without network access, image generation or a model call.
 
+For [Windows PowerShell](docs/platform-support.md#windows-powershell), run `.\scripts\windows_env.ps1 -Install -Format all` once from the skill root, then `.\scripts\windows_env.ps1` in new terminals. Test the full sample export with `python scripts/check_environment.py --format docx --verify --json`.
+
 ```sh
-python -m pip install "python-docx>=1.2" Pillow pypdfium2 PyMuPDF
+python -m pip check
 python scripts/qa_report.py examples/sample-report/checks.json docs/sample-report.docx
 python scripts/qa_report.py examples/robot-path-report/checks.json examples/robot-path-report/report.pdf
 ```
@@ -225,7 +233,7 @@ python scripts/live_review.py export --source skill-assets/typst/main.typ --outp
 python -m unittest discover -s tests -v
 ```
 
-Each `export` command creates a directory containing the editable source and its PDF. DOCX export requires LibreOffice and Chinese fonts. For reports using the built-in cover and automatic contents page, DueDone checks headings, page references and footers in a working copy on each revision. Verify complex fields and pagination in the target Word or WPS application. Check for skipped compiler tests if tools are missing.
+Each `export` command creates a directory containing the editable source and its PDF. DOCX export requires Chinese fonts and LibreOffice or an automated Windows Word or WPS Writer installation. For reports using the built-in cover and automatic contents page, DueDone checks headings, page references and footers in a working copy on each revision. Verify complex fields and pagination in the target Word or WPS application. Check for skipped compiler tests if tools are missing.
 
 </details>
 
