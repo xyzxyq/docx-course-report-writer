@@ -3,7 +3,7 @@
   "timezone": "Asia/Shanghai",
   "source": "GitHub REST stargazers with application/vnd.github.star+json",
   "scope": "Current stargazers grouped by starred_at, excluding removed stars. Timestamp changes only when snapshot data changes.",
-  "current_stars": 73,
+  "current_stars": 74,
   "daily": [
     {
       "date": "2026-06-08",
@@ -187,8 +187,8 @@
     },
     {
       "date": "2026-12-30",
-      "cumulative_current_stars": 73
+      "cumulative_current_stars": 74
     }
   ],
-  "retrieved_at": "2026-12-30T14:36:21+08:00"
+  "retrieved_at": "2026-12-31T14:30:30+08:00"
 }
