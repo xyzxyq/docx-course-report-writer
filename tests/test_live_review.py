@@ -100,6 +100,90 @@ class WriteSetup(ReviewHTTP):
         self.attach(self.call("setup", "--no-open", "--project-root", self.project, "--output", self.output))
         self.addCleanup(self.call, "stop")
 
+    def test_layout_sketch_and_guidance_before_first(self):
+        spec = dict(requirements="一级标题三号黑体，正文五号宋体，1.5 倍行距", layout="正文小四楷体，首行缩进两字符")
+        rules = self.api("layout", spec)
+        self.assertEqual(rules, dict(body=dict(font="楷体", size=12), h1=dict(font="黑体", size=16), line=1.5, indent=2))
+        self.assertEqual(self.api("layout", {"requirements": "对比一号线和二号线，正文不要宋体，用仿宋。"}),
+                         {"body": {"font": "仿宋"}})
+        self.assertEqual(self.api("layout", {"layout": "封面标题二号黑体。正文12pt，行距固定值20磅。"}),
+                         {"body": {"size": 12}, "line": 20})
+        self.api("layout", {"layout": []}, expected=400)
+        self.api("intake", dict(revision=0, form=dict(self.form, **spec)))
+        self.assertEqual(self.call("wait")["answers"]["typesetting"], rules)
+        source = self.project / "草稿.md"
+        image = self.project / "插图.png"
+        shutil.copyfile(ROOT / "assets/logo.png", image)
+        source.write_text("# 开头\n一段正文\n![示意图](插图.png)", encoding="utf-8")
+        self.call("progress", "--step", "3/9", "--message", "写作中", "--source", source)
+        for step in ("0/1", "3/2", "3/0", "x", "25%"):
+            self.call("progress", "--step", step, "--message", "无效", fail=True)
+        self.call("progress", "--message", "继续写作")
+        self.assertEqual(self.api("state")["step"], "3/9")
+
+        def changed(phase, old=None):
+            end = time.monotonic() + 10
+            while time.monotonic() < end:
+                state = self.api("state")
+                self.assertEqual(state["version"], 0)
+                self.assertNotIn(str(self.root), json.dumps(state))
+                live = state["live"]
+                if live["phase"] == phase and live.get("id") != old:
+                    return f'live/{live["id"]}/'
+                time.sleep(.12)
+            self.fail(str(live))
+
+        url = changed("ready")
+        blocks = self.api(url + "pages")["blocks"]
+        self.assertEqual(blocks[1], ["p", "一段正文"])
+        self.assertNotIn("插图.png", str(blocks))
+        self.assertTrue(self.api(url + "page-1.png").startswith(b"\x89PNG"))
+        self.api(url + "page-1.png", expected=401, Authorization="")
+        self.api(url + "page-2.png", expected=404)
+        source.write_text("![越界](../插图.png)", encoding="utf-8")
+        self.assertEqual(changed("error"), url)
+        self.assertEqual(self.api(url + "pages")["blocks"], blocks)
+        source.write_text("新段落\n![新图](待补.png)", encoding="utf-8")
+        current = changed("ready", int(url.split("/")[1]))
+        self.assertNotIn("image", self.api(current + "pages")["blocks"][-1][1])
+        self.api(url + "pages", expected=404)
+        self.assertFalse(list(self.session.rglob("*.pdf")))
+        msg = dict(revision=1, after=0, message="先解释边界")
+        self.api("guidance", msg)
+        self.api("guidance", msg, expected=409)
+        self.api("guidance", dict(msg, after=1, message="   "), expected=400)
+        reply = self.call("progress", "--message", "核对意见")
+        self.assertEqual(reply["guidance"], ["先解释边界"])
+        self.assertEqual(reply["through"], 1)
+        result = self.call("first", "--source", source, fail=True)
+        self.assertIn("--ack", result["error"])
+        self.call("progress", "--message", "完成", "--ack", 2, fail=True)
+        self.call("progress", "--message", "完成", "--ack", 1)
+        self.call("return", "--message", "请核对要求")
+        self.api(current + "pages", expected=404)
+        self.assertNotIn("live", self.api("state"))
+
+    def test_feedback_during_export_prevents_stale_first_version(self):
+        from unittest.mock import patch
+        from argparse import Namespace
+        with patch.object(sys, "path", [str(CLI.parent), *sys.path]):
+            import live_review
+
+        self.api("intake", dict(revision=0, form=self.form))
+        self.call("wait")
+        staged = self.session / "temporary-version"
+
+        def during_export(root, args):
+            staged.mkdir()
+            self.api("guidance", dict(revision=1, after=0, message="请调整章节顺序"))
+            return {"dir": staged.name}
+
+        with patch.object(live_review, "prepare", during_export), self.assertRaisesRegex(ValueError, "--ack"):
+            live_review.first_draft(self.session, Namespace())
+        self.assertFalse(staged.exists())
+        self.assertEqual(self.api("state")["version"], 0)
+        self.assertEqual(self.call("wait", "--recover")["guidance"], ["请调整章节顺序"])
+
     def test_image_is_a_template_and_never_an_editable_draft(self):
         from urllib.parse import urlencode
         upload = "upload?" + urlencode(dict(role="template", revision=0, name="报告模板.PNG"))
@@ -263,7 +347,8 @@ class LiveReview(ReviewHTTP):
         self.assertEqual(batch["notes"][0]["context"]["block"], "version-one0")
         self.call("wait", fail=True)
         self.assertEqual(self.call("wait", "--recover")["batch"], "batch1")
-        self.call("progress", "--batch", "batch1", "--message", "In progress")
+        self.call("progress", "--batch", "batch1", "--message", "In progress", "--step", "1/2")
+        self.assertEqual(self.api("state")["step"], "1/2")
         self.assertEqual(self.api("state")["message"], "In progress")
         revised = self.make_source("version-two", 3)
         args = ("--batch", "batch1", "--source", revised, "--summary", "Updated")
@@ -272,6 +357,7 @@ class LiveReview(ReviewHTTP):
         self.call("publish", *args, fail=True)
         self.source.write_bytes(original)
         self.assertEqual(self.call("publish", *args)["version"], 2)
+        self.assertNotIn("step", self.api("state"))
         self.call("publish", *args, fail=True)
         self.assertEqual(self.api("submit", submit)["version"], 2)
         self.api("draft", self.prepare(), expected=409)

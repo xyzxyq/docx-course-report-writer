@@ -178,7 +178,7 @@ def export_pdf(source: Path, folder: Path, profile: str, soffice: str, *, runner
     if sys.platform == "darwin" and not env.get("FONTCONFIG_FILE"):
         for config in (Path("/opt/homebrew/etc/fonts/fonts.conf"), Path("/usr/local/etc/fonts/fonts.conf")):
             if config.is_file():
-                env["FONTCONFIG_FILE"] = str(config)
+                env["FONTCONFIG_FILE"] = str(Path(__file__).resolve().parents[1] / "skill-assets/macos-fonts.conf")
                 break
     target = folder / source.with_suffix(".pdf").name
     if target.exists():

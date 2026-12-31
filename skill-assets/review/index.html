@@ -6,15 +6,18 @@
     <meta name="color-scheme" content="light dark" />
     <title>DueDone · 审阅</title>
     <link rel="stylesheet" href="/review.css" />
+    <link rel="stylesheet" href="/setup.css" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <script defer src="/sync.js"></script>
     <script defer src="/review.js"></script>
   </head>
   <body>
+    <div id="opening" aria-hidden="true"></div>
     <main id="setup" hidden>
-      <aside class="setupRail">
+      <aside class="setupRail" id="setupRail">
         <div class="row">
           <div id="setupBrand" aria-label="DueDone"></div>
+          <button id="toggleSample" class="soft" aria-controls="mockup"></button>
           <button class="iconbtn" id="setupTheme" aria-label="切换外观"></button>
         </div>
         <nav aria-label="写作设置">
@@ -28,6 +31,7 @@
             <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-Image" /></svg>插图设置
           </button>
         </nav>
+        <div id="draftOutline" hidden></div>
         <p class="fine">文件保存在本机。<br />确认后交给当前对话的 Agent。</p>
       </aside>
       <form id="brief" autocomplete="off" novalidate>
@@ -77,13 +81,17 @@
               /></label>
               <label
                 >报告模板<select name="template">
-                  <option value="builtin">使用内置模板</option>
+                  <option value="builtin">按文字要求排版，缺省用内置模板</option>
                   <option value="provided">使用学校或自备模板</option>
                   <option value="existing">沿用现有文稿</option>
                   <option value="none">不加封面</option>
                 </select></label
               >
               <div data-material="template" hidden></div>
+              <label>版式要求
+                <textarea name="layout" rows="2" maxlength="1200"
+                  placeholder="如正文小四宋体，一级标题三号黑体，1.5 倍行距"></textarea>
+              </label>
             </section>
             <section hidden>
               <h1 tabindex="-1">封面信息</h1>
@@ -178,15 +186,47 @@
           </div>
         </footer>
       </form>
-      <aside class="mockup" aria-label="封面信息示意">
-        <div class="paperSample" aria-hidden="true"></div>
-        <p class="fine" id="mockCaption">封面示意 · 最终排版以 PDF 为准</p>
+      <aside class="mockup" id="mockup" aria-label="文稿预览">
+        <div class="previewHead">
+          <div class="tabs">
+            <button id="bodyTab" aria-pressed="true">正文样张</button>
+            <button id="coverTab" aria-pressed="false">封面</button>
+          </div>
+          <span id="previewKind" class="fine"></span>
+          <button id="readSize" class="iconbtn" aria-label="放大文字" title="放大文字，自动换行" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ZoomIn" /></svg>
+          </button>
+          <div id="workStatus" role="status" aria-atomic="true" hidden>
+            <strong>Agent 正在工作</strong>
+            <span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="stepTrack" aria-hidden="true" hidden><i></i></span>
+            <span id="workStep"></span>
+          </div>
+        </div>
+        <div id="proofScroll" tabindex="0" role="region" aria-label="阅读样张和草稿">
+          <div class="paperStack">
+            <div class="paperSample" hidden></div>
+            <article id="writingPaper"></article>
+          </div>
+        </div>
+        <div class="previewFoot">
+          <p id="layoutInfo"></p>
+          <p class="fine" id="mockCaption" role="status"></p>
+        </div>
       </aside>
-      <section id="drafting" hidden aria-live="polite">
-        <div class="brandWait"></div>
-        <h1 tabindex="-1"></h1>
-        <p></p>
-        <small>首稿导出为 PDF 后，将自动在这里打开。</small>
+      <section id="drafting" hidden>
+        <div class="draftInner">
+          <h1 tabindex="-1">写作进度</h1>
+          <p id="draftMessage" role="status"></p>
+          <small>导出后会在这里打开首版 PDF。</small>
+          <form id="guideForm">
+            <label for="guidance">给 Agent 的意见</label>
+            <textarea id="guidance" maxlength="2000" rows="4" placeholder="例如，第二节请先说明判断条件，再放示意图。"></textarea>
+            <button class="primary" disabled>提交意见</button>
+          </form>
+          <p id="guideError" role="alert" hidden></p>
+          <ol id="guideHistory" aria-live="polite"></ol>
+        </div>
       </section>
     </main>
     <a class="skip" href="#view">跳到报告</a>
@@ -428,11 +468,17 @@
         </aside>
       </div>
     </div>
-    <main id="finished" class="empty" hidden>
-      <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-CircleCheck"></use></svg>
-      <h1 tabindex="-1"></h1>
-      <p>请回到对话中领取原文件和 PDF。现在可以关闭此标签页。</p>
-      <button class="soft">导出审阅记录</button>
+    <main id="finished" hidden>
+      <div class="handoff">
+        <div id="finalPage" aria-hidden="true" hidden><div class="paperStack"></div></div>
+        <div class="delivery">
+          <h1 tabindex="-1"></h1>
+          <strong id="receiptTitle"></strong>
+          <p id="receiptFiles"></p>
+          <p>请回到对话中领取文件。可以关闭此标签页了。</p>
+          <button class="soft">导出审阅记录</button>
+        </div>
+      </div>
     </main>
     <button id="scrim" aria-label="关闭侧栏" tabindex="-1" hidden></button>
     <div id="popup" class="popover glass" hidden></div>

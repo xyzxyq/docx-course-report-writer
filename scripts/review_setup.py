@@ -7,6 +7,7 @@ import secrets
 import shutil
 
 from report_intake import VISUAL_TEMPLATES, questions
+from report_layout import layout_rules
 from review_session import check, require, string
 
 MIB = 1024 * 1024
@@ -19,7 +20,7 @@ EXTENSIONS = {
 }
 TEXT = {"title": 260, "requirements": 12000, "length": 120, "style": 260, "school": 160, "course": 160,
         "college": 120, "major": 120, "student_name": 100, "student_id": 100, "teacher": 100, "date": 80,
-        "vector_format": 80}
+        "vector_format": 80, "layout": 1200}
 CHOICES = {"format": ("docx", "latex", "typst"), "template": ("builtin", "provided", "none", "existing"),
            "logo": ("none", "preserve", "official", "provided"), "identity": ("fill", "placeholder"),
            "diagram": ("auto", "tikz", "mermaid", "none")}
@@ -125,9 +126,23 @@ def submit(setup, form, root):
         require(not form.get("student_name") and not form.get("student_id"), "占位模式不提交姓名与学号。")
     require(form["template"] != "none" or form["logo"] == "none", "无封面时无需校徽。")
     setup.update(form=form, record={"task": "create", **form, "materials": items})
+    rules = layout_rules(form.get("requirements", ""), form.get("layout", ""))
+    if rules:
+        setup["record"]["typesetting"] = rules
 
 
 def setup_update(root, state, action, body, content=None):
+    if action == "guidance":
+        check(state["status"] == "drafting", "写作阶段已结束，请在 PDF 上批注。")
+        setup = state["setup"]
+        notes = setup.get("guidance", [])
+        check(isinstance(body, dict) and type(body.get("revision")) is int and type(body.get("after")) is int
+              and body.get("revision") == state["revision"]
+              and body.get("after") == len(notes), "写作意见已更新，请核对后重试。")
+        require(len(notes) < 100, "本次写作意见已满，请在对话中补充。")
+        notes.append(string(body.get("message"), 2000).strip())
+        setup["guidance"] = notes
+        return
     check(state["status"] == "setup", "写作要求已提交。")
     setup = state["setup"]
     check(isinstance(body, dict) and type(body.get("revision")) is int and body["revision"] == state["revision"],

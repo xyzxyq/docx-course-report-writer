@@ -27,6 +27,7 @@ jobs:
           test -s "docs/releases/$tag.md"
           echo "TAG=$tag" >> "$GITHUB_ENV"
           git archive --format=zip --prefix=duedone/ -o "DueDone-$tag.zip" HEAD
+          python3 -I scripts/update_skill.py --stamp "DueDone-$tag.zip"
           unzip -tq "DueDone-$tag.zip"
           for file in SKILL.md requirements.txt scripts/bootstrap.py scripts/windows_env.ps1; do
             unzip -p "DueDone-$tag.zip" "duedone/$file" > /dev/null

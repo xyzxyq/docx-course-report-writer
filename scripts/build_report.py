@@ -648,29 +648,33 @@ def replace_text_placeholders(doc: Document, mapping: dict[str, str]) -> None:
                             replace_paragraph_text(paragraph, value, marker)
 
 
-def add_body_paragraph(doc: Document, text: str, indent: bool = True) -> None:
+def add_body_paragraph(doc: Document, text: str, indent: bool = True, *, layout=None) -> None:
+    layout = layout or {}
+    body = layout.get("body", {})
+    size = body.get("size", 10.5)
     paragraph = doc.add_paragraph(style="Normal")
     paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    paragraph.paragraph_format.line_spacing = 1.25
+    line = layout.get("line", 1.25)
+    paragraph.paragraph_format.line_spacing = Pt(line) if line > 3 else line
     paragraph.paragraph_format.space_after = Pt(6)
     if indent:
-        paragraph.paragraph_format.first_line_indent = Pt(21)
-    add_runs_with_citation_formatting(paragraph, text)
+        paragraph.paragraph_format.first_line_indent = Pt(size * layout.get("indent", 2))
+    add_runs_with_citation_formatting(paragraph, text, font=body.get("font", "宋体"), size=size)
 
 
-def add_runs_with_citation_formatting(paragraph, text: str, *, bold=None) -> None:
+def add_runs_with_citation_formatting(paragraph, text: str, *, bold=None, font="宋体", size=10.5) -> None:
     cursor = 0
     for match in citation_matches(text):
         if match.start() > cursor:
             run = paragraph.add_run(text[cursor : match.start()])
-            set_run_font(run, size=10.5, bold=bold)
+            set_run_font(run, east_asia=font, size=size, bold=bold)
         citation_run = paragraph.add_run(match.group(0))
         set_run_font(citation_run, size=9.0)
         citation_run.font.superscript = True
         cursor = match.end()
     if cursor < len(text):
         run = paragraph.add_run(text[cursor:])
-        set_run_font(run, size=10.5, bold=bold)
+        set_run_font(run, east_asia=font, size=size, bold=bold)
 
 
 def add_reference_paragraph(doc: Document, text: str) -> None:
@@ -684,7 +688,7 @@ def add_reference_paragraph(doc: Document, text: str) -> None:
     set_run_font(run, size=10.0)
 
 
-def add_heading(doc: Document, text: str, level: int) -> None:
+def add_heading(doc: Document, text: str, level: int, layout=None) -> None:
     style = {1: "Heading 1", 2: "Heading 2", 3: "Heading 3"}[level]
     paragraph = doc.add_paragraph(style=style)
     if level == 1:
@@ -692,7 +696,9 @@ def add_heading(doc: Document, text: str, level: int) -> None:
     paragraph.paragraph_format.space_before = Pt({1: 12, 2: 10, 3: 8}[level])
     paragraph.paragraph_format.space_after = Pt({1: 6, 2: 4, 3: 4}[level])
     run = paragraph.add_run(text)
-    set_run_font(run, east_asia="黑体", size={1: 16, 2: 14, 3: 12}[level], bold=True)
+    heading = (layout or {}).get(f"h{level}", {})
+    set_run_font(run, east_asia=heading.get("font", "黑体"),
+                 size=heading.get("size", {1: 16, 2: 14, 3: 12}[level]), bold=True)
 
 
 def is_reference_heading(text: str) -> bool:
@@ -1069,6 +1075,20 @@ def build(args: argparse.Namespace) -> None:
     if user_template:
         replace_text_placeholders(doc, template_value_map(args, report_title))
     configure_document(doc, preserve_template_formatting=user_template and not args.drop_template_body)
+    layout = {}
+    if args.intake and not user_template:
+        from report_intake import check
+        from report_layout import layout_rules
+        form = check(args.intake, "docx")
+        if form["template"] in ("builtin", "none"):
+            layout = layout_rules(form.get("requirements", ""), form.get("layout", ""))
+        for role, name in (("body", "Normal"), ("h1", "Heading 1"), ("h2", "Heading 2"), ("h3", "Heading 3")):
+            style = doc.styles[name]
+            fmt = layout.get(role, {})
+            if "font" in fmt:
+                style._element.rPr.rFonts.set(qn("w:eastAsia"), fmt["font"])
+            if "size" in fmt:
+                style.font.size = Pt(fmt["size"])
 
     if not args.no_toc:
         preserved_opening = template_path and (
@@ -1093,6 +1113,9 @@ def build(args: argparse.Namespace) -> None:
                                         or args.preserve_cover_paragraphs):
         start_body_section_at_page_one(doc)
 
+    if "margin" in layout:
+        section = doc.sections[-1]
+        section.top_margin = section.bottom_margin = section.left_margin = section.right_margin = Cm(layout["margin"])
     tokens = prepare_references(parse_tokens(draft_text), args.refs)
     numbering = HeadingNumbering()
     current_chapter = 1
@@ -1104,21 +1127,21 @@ def build(args: argparse.Namespace) -> None:
             text = str(payload)
             if is_reference_heading(text):
                 doc.add_page_break()
-                add_heading(doc, "参考文献", 1)
+                add_heading(doc, "参考文献", 1, layout)
             else:
                 heading_text = numbering.format(text, 1) if args.number_headings else text
                 current_chapter = numbering.chapter if args.number_headings else max(current_chapter, 1)
-                add_heading(doc, heading_text, 1)
+                add_heading(doc, heading_text, 1, layout)
         elif kind == "h2":
             heading_text = numbering.format(str(payload), 2) if args.number_headings else str(payload)
             current_chapter = numbering.chapter if args.number_headings else max(current_chapter, 1)
-            add_heading(doc, heading_text, 2)
+            add_heading(doc, heading_text, 2, layout)
         elif kind == "h3":
             heading_text = numbering.format(str(payload), 3) if args.number_headings else str(payload)
             current_chapter = numbering.chapter if args.number_headings else max(current_chapter, 1)
-            add_heading(doc, heading_text, 3)
+            add_heading(doc, heading_text, 3, layout)
         elif kind == "p":
-            add_body_paragraph(doc, str(payload))
+            add_body_paragraph(doc, str(payload), layout=layout)
         elif kind == "figure":
             chapter = max(current_chapter, 1)
             figure_counts[chapter] = figure_counts.get(chapter, 0) + 1
@@ -1149,6 +1172,7 @@ def build(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a Chinese course-report DOCX.")
     parser.add_argument("--draft", type=Path, required=True)
+    parser.add_argument("--intake", type=Path, help="Confirmed report settings for text-based layout")
     parser.add_argument("--refs", type=Path, help="External bibliography for {{REFERENCES}} when cited")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--template", type=Path)

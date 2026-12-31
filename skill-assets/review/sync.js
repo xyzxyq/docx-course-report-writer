@@ -18,6 +18,56 @@ let pendingSubmission = null
 const draft = () => ({ notes: S.notes, quick: S.quick || null, edit: S.edit || null })
 const snapshot = () => JSON.stringify(draft())
 const dirty = () => server?.status === 'reviewing' && snapshot() !== cleanDraft
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+function welcome(next) {
+  const opening = $('#opening')
+  if (opening.hidden) return
+  const dismiss = () => {
+    opening.hidden = true
+    opening.classList.remove('playing')
+    document.removeEventListener('pointerdown', dismiss, true)
+    document.removeEventListener('keydown', dismiss, true)
+  }
+  try {
+    if (localStorage.getItem('review.welcome') === next.instance) return dismiss()
+    if (next.instance) localStorage.setItem('review.welcome', next.instance)
+  } catch {}
+  if (reducedMotion.matches || next.status === 'finished') return dismiss()
+  if (next.status === 'setup') {
+    const sample = $('#proofScroll .paperStack').getBoundingClientRect()
+    if (sample.height) {
+      const fit = Math.min(1.06, (innerHeight * 0.74) / sample.height)
+      const x = (innerWidth - sample.width) / 2 - sample.left
+      const y = (innerHeight - sample.height * fit) / 2 - sample.top
+      $('#proofScroll').style.setProperty('--start', `translate(${x}px, ${y}px) scale(${fit})`)
+    }
+  }
+  opening.classList.add('playing')
+  document.addEventListener('pointerdown', dismiss, true)
+  document.addEventListener('keydown', dismiss, true)
+  const exit = opening.getAnimations()[0]
+  if (exit) exit.finished.then(dismiss, dismiss)
+  else dismiss()
+}
+
+// Commit the UI change before accepting the next update. The animation can finish independently.
+function turnPage(change, direction = 'stage') {
+  if (reducedMotion.matches || document.hidden) return change()
+  if (!document.startViewTransition) {
+    change()
+    const pane = direction === 'stage' ? $('body > main:not([hidden]), .frame:not([hidden])') : $('.setupScroll')
+    pane?.animate?.([{ opacity: 0.3 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+    return
+  }
+  root.dataset.turn = direction
+  const transition = document.startViewTransition(() => {
+    // Only the outgoing workspace is a snapshot. The new controls must accept input immediately.
+    if (direction === 'stage') delete root.dataset.turn
+    change()
+  })
+  return transition.updateCallbackDone
+}
 
 async function request(path, data) {
   const headers = { Authorization: 'Bearer ' + ticket }
@@ -74,6 +124,7 @@ function retryDraft() {
 window.addEventListener('online', retryDraft)
 function problem(error) {
   if (S.done) return
+  $('#opening').hidden = true
   if (error.code === 409 || error.code === 401) {
     conflict = true
     if (modal.open && $('#finishCheck')) closeModal()
@@ -154,6 +205,8 @@ async function applyUpdate(next, initial = false) {
   if (!next.version) {
     setupUI ||= await import('/setup.js')
     server = next
+    if (before && (next.status === 'setup') !== (before.status === 'setup'))
+      return turnPage(() => setupUI.renderSetup(next, before))
     setupUI.renderSetup(next, before)
     return
   }
@@ -186,10 +239,15 @@ async function applyUpdate(next, initial = false) {
       return
     }
     if (before?.version === 0) {
-      setupUI.closeSetup()
-      initial = true
+      return turnPage(() => {
+        setupUI.closeSetup()
+        showReview(next, before, true, newVersion, loaded)
+      })
     }
   }
+  showReview(next, before, initial, newVersion, loaded)
+}
+function showReview(next, before, initial, newVersion, loaded) {
   clearConfirmation()
   if (proof) proof.cancel()
   if (!composer.hidden) pauseForm()
@@ -202,10 +260,6 @@ async function applyUpdate(next, initial = false) {
     document.title = next.title + ' · DueDone'
     $('#fileName').textContent = next.title
     $('#fileName').title = next.title
-    try {
-      const theme = localStorage.getItem('review.theme')
-      if (['dark', 'light'].includes(theme)) setAppearance(theme)
-    } catch {}
   }
   if (newVersion || busy || before?.status !== 'reviewing') {
     tab = 'comments'
@@ -238,7 +292,11 @@ async function watch() {
         if (dirty()) await flush()
       }
       while (saving || (sending && next?.status !== 'finished')) await sleep(50)
-      if (!conflict) await applyUpdate(next, !server)
+      if (!conflict) {
+        const initial = !server
+        await applyUpdate(next, initial)
+        if (initial && next) welcome(next)
+      }
     } catch (e) {
       // An intermediate PDF can be superseded while it is being decoded.
       if (e.expiredPreview) continue
@@ -377,27 +435,63 @@ function finish(event) {
   }
 }
 function endPreview(next) {
+  // A second tab may have been reading an older version when the author confirmed.
+  const current = ready && assetBase === 'v/' + next.version
+  const image = current && $('#sheet .pdfBase img')
+  const from = image?.naturalWidth && image.getBoundingClientRect()
   server = next
   S = { ...next.draft, version: next.version, batches: next.batches, done: true }
   ready = false
   loadEpoch++
   observer.disconnect()
-  knownUrls.forEach(releaseURL)
-  if (modal.open) closeModal()
-  closePop()
-  hideDrawers(false)
-  $('.frame').hidden = $('.skip').hidden = $('#setup').hidden = true
   try {
     sessionStorage.removeItem('review.ticket')
     sessionStorage.removeItem('review.view')
   } catch {}
   ticket = ''
   document.title = '已定稿 · DueDone'
+  return turnPage(() => showReceipt(next, image, from))
+}
+function showReceipt(next, image, from) {
+  if (modal.open) closeModal()
+  closePop()
+  hideDrawers(false)
+  $('.frame').hidden = $('.skip').hidden = $('#setup').hidden = true
   $('#finished h1').textContent = 'v' + next.version + ' 已定稿'
+  const bundle = $('#finalPage')
+  if (from) {
+    const stack = $('#finalPage .paperStack')
+    const thumbs = $$('.thumb img')
+    stack.append(image)
+    // Reuse decoded pages only. The session can already be offline.
+    for (const sheet of sheets()) {
+      const full = sheet.querySelector('.pdfBase img')
+      if (!full) continue
+      const leaf = full.naturalWidth ? full : thumbs[sheet.dataset.pg - 1]
+      if (leaf?.naturalWidth) stack.append(leaf)
+      if (stack.childElementCount === 3) break
+    }
+    bundle.hidden = false
+  }
+  knownUrls.forEach(releaseURL)
+  $('#receiptTitle').textContent = next.title
+  const format = { docx: 'DOCX', latex: 'LaTeX', typst: 'Typst' }[next.format] || '原文件'
+  $('#receiptFiles').textContent = (image ? pageCount + ' 页　·　' : '') + format + ' + PDF'
   $('#finished button').onclick = exportNotes
   $('#finished').hidden = false
   $('#finished h1').focus()
-  if (closeOnFinish) window.close()
+  if (from?.width && !reducedMotion.matches && !document.hidden) {
+    const to = bundle.getBoundingClientRect()
+    const transform = `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})`
+    bundle.animate([{ transform }, { transform: 'none' }], {
+      delay: 125, duration: 830, easing: 'cubic-bezier(.46, 0, .13, 1)', fill: 'backwards',
+    })
+  }
+  if (closeOnFinish) {
+    const receipt = $('#finished').getAnimations()[0]
+    if (receipt && !document.hidden) receipt.finished.then(() => window.close(), () => window.close())
+    else window.close()
+  }
 }
 window.addEventListener('beforeunload', (e) => {
   if (!S.done && (dirty() || saving || sending)) {

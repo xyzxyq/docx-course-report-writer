@@ -95,13 +95,16 @@ def for_browser(data):
     # The ticket, original filenames and all absolute paths stay on the CLI side.
     private = ("server", "versions", "output", "setup", "interactive", "tracking", "live")
     public = {key: value for key, value in data.items() if key not in private}
-    if data["status"] == "working" and data.get("live"):
+    if data["status"] in ("working", "drafting") and data.get("live"):
         public["live"] = {k: data["live"][k] for k in ("phase", "id", "page", "box") if k in data["live"]}
     public["protocol"] = 2
     if data["version"]:
         public["format"] = data["versions"][-1]["format"]
     else:
         setup = data["setup"]
+        if data["status"] != "setup":
+            public.update(typesetting=setup["record"].get("typesetting", {}),
+                          guidance=setup.get("guidance", []), acknowledged=setup.get("acknowledged", 0))
         public.update(canLink=bool(setup["project"]), recommendation=setup["recommendation"],
                       form=setup["form"], materials=[{k: m[k] for k in ("id", "name", "role", "size", "linked")}
                                                    for m in setup["materials"]])
@@ -310,6 +313,13 @@ def running(server):
         client.close()
 
 
+def pending_guidance(state):
+    setup = state["setup"]
+    notes = setup.get("guidance", [])
+    pending = notes[setup.get("acknowledged", 0):]
+    return {"guidance": pending, "through": len(notes)} if pending else {}
+
+
 def wait(root: Path, timeout=0, recover=False, on_draft=None):
     """No default deadline. Only a committed batch or an explicit decision releases the agent."""
     deadline = time.monotonic() + timeout if timeout else None
@@ -340,7 +350,8 @@ def wait(root: Path, timeout=0, recover=False, on_draft=None):
                         output.write(pack(record))
                 check(path.read_text(encoding="utf-8") == pack(record), "写作要求文件已变化，请核对。")
                 current.update(status="drafting", message="Agent 已接收写作要求")
-            return {"event": "intake.submitted", "intake": str(path), "answers": record}
+            return {"event": "intake.submitted", "intake": str(path), "answers": record,
+                    **pending_guidance(current)}
         if status in ("queued", "decided", "working"):
             with transaction(root) as current:
                 if current["seq"] != state["seq"]:

@@ -63,7 +63,7 @@ let S = { version: 1, notes: [], batches: [], done: false },
 const genId = () => crypto.randomUUID(),
   isLive = () => ready && ver === S.version && !S.done && !busy && !conflict
 const setAppearance = (which) => {
-  root.classList.add('no-motion')
+  if (root.dataset.appearance) root.classList.add('no-motion')
   root.dataset.appearance = which
   const next = which === 'dark' ? '浅色' : '深色'
   $('#themeBtn').innerHTML = I(which === 'dark' ? 'Sun' : 'Moon')
@@ -72,6 +72,10 @@ const setAppearance = (which) => {
   void root.offsetWidth
   requestAnimationFrame(() => root.classList.remove('no-motion'))
 }
+try {
+  const theme = localStorage.getItem('review.theme')
+  if (['dark', 'light'].includes(theme)) S.theme = theme
+} catch {}
 setAppearance(S.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
 function say(m) {
   const t = $('#toast')
@@ -86,6 +90,79 @@ function toggleTheme() {
   persistData()
 }
 $('#themeBtn').onclick = toggleTheme
+
+function splitter(target, property, label, min, maximum, right = false) {
+  const pane = $(target)
+  const handle = document.createElement('div')
+  const key = 'review.width.' + property
+  const direction = right ? -1 : 1
+  let width = 0
+  try {
+    width = Number(localStorage.getItem(key))
+  } catch {}
+  handle.className = 'splitGrip' + (right ? ' start' : '')
+  handle.tabIndex = 0
+  handle.setAttribute('role', 'separator')
+  handle.setAttribute('aria-orientation', 'vertical')
+  handle.setAttribute('aria-controls', pane.id)
+  handle.setAttribute('aria-label', label)
+  handle.title = '拖动或按左右键调整宽度，双击或按回车恢复'
+  pane.append(handle)
+  const max = () => Math.max(min, Math.floor(maximum()))
+  function refresh() {
+    if (width) root.style.setProperty(property, clamp(width, min, max()) + 'px')
+    else root.style.removeProperty(property)
+    const value = pane.offsetWidth
+    handle.setAttribute('aria-valuemin', min)
+    handle.setAttribute('aria-valuemax', max())
+    handle.setAttribute('aria-valuenow', value)
+    handle.setAttribute('aria-valuetext', value + ' 像素')
+  }
+  function save() {
+    try {
+      if (width) localStorage.setItem(key, width)
+      else localStorage.removeItem(key)
+    } catch {}
+  }
+  function set(value) {
+    width = value === null ? 0 : clamp(value, min, max())
+    refresh()
+  }
+  handle.onpointerdown = (event) => {
+    if (event.button !== 0 || !event.isPrimary) return
+    handle.setPointerCapture(event.pointerId)
+    handle.classList.add('resizing')
+    const start = pane.offsetWidth
+    handle.onpointermove = (e) => {
+      if (e.pointerId === event.pointerId) set(start + direction * (e.clientX - event.clientX))
+    }
+  }
+  handle.onlostpointercapture = () => {
+    handle.onpointermove = null
+    handle.classList.remove('resizing')
+    save()
+  }
+  handle.ondblclick = () => {
+    set(null)
+    save()
+  }
+  handle.onkeydown = (e) => {
+    const step = (e.shiftKey ? 32 : 12) * direction
+    const choices = { ArrowLeft: pane.offsetWidth - step, ArrowRight: pane.offsetWidth + step,
+      Home: min, End: max(), Enter: null }
+    if (!Object.hasOwn(choices, e.key)) return
+    e.stopPropagation()
+    e.preventDefault()
+    set(choices[e.key])
+    save()
+  }
+  refresh()
+  window.addEventListener('resize', refresh)
+  new ResizeObserver(refresh).observe(pane)
+}
+splitter('#rail', '--rail', '页面栏宽度', 182, () => Math.min(340, innerWidth * 0.23))
+splitter('#panel', '--side', '批注栏宽度', 258, () => Math.min(520, innerWidth * 0.34), true)
+
 function closePop(focus = false) {
   if (focus && returnFocus?.isConnected) returnFocus.focus()
   pop.hidden = true
@@ -1421,6 +1498,17 @@ function toggleCandidate() {
   if (proof) proof.cancel()
   else showCandidate().catch(problem)
 }
+const typingKeys = `<svg class="typingKeys" viewBox="0 0 38 26" fill="none" aria-hidden="true">
+  <rect x="1" y="2" width="36" height="22" rx="5" stroke="currentColor" stroke-width="1.6"/>
+  <g fill="currentColor">
+    <path d="M5 6h4v3H5zm6 0h4v3h-4zm6 0h4v3h-4zm6 0h4v3h-4zm6 0h4v3h-4z"/>
+    <path d="M5 11h6v3H5zm8 0h4v3h-4zm6 0h4v3h-4zm6 0h8v3h-8z"/>
+    <rect x="9" y="17" width="20" height="3" rx="1.5"/>
+  </g>
+  <rect x="10" y="5" width="6" height="5" rx="1" fill="#56bcff"/>
+  <rect x="18" y="10" width="6" height="5" rx="1" fill="#a886ff"/>
+  <rect x="28" y="5" width="6" height="5" rx="1" fill="#ff89ad"/>
+</svg>`
 function updateActivity(loadingVersion) {
   const bar = $('#activity')
   const waiting = pendingArt()
@@ -1460,13 +1548,15 @@ function updateActivity(loadingVersion) {
         ? server.message
         : ''
   const changed = !loadingVersion && live?.phase === 'ready' && live.page
+  const working = server.status === 'working'
+  const label = working && server.step ? 'Step ' + server.step + ' · ' + stage : stage
   const status =
-    stage + ' · ' + (detail || '当前只读，新版完成后自动显示') + (changed ? ' · 第 ' + changed + ' 页已更新' : '')
+    label + ' · ' + (detail || '当前只读，新版完成后自动显示') + (changed ? ' · 第 ' + changed + ' 页已更新' : '')
   if (bar.title !== status) {
     bar.title = status
     bar.innerHTML =
-      '<span class="liveMark" aria-hidden="true"></span><div><strong>' +
-      esc(stage) +
+      (working ? typingKeys : '<span class="liveMark" aria-hidden="true"></span>') + '<div><strong>' +
+      esc(label) +
       '</strong><small>' +
       esc(detail || '当前只读，新版完成后自动显示') +
       '</small></div>'

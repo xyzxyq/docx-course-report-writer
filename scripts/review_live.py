@@ -14,6 +14,7 @@ import time
 from report_pair import FORMATS, prepare
 from review_pages import digest, manifest
 from review_session import check, require, transaction
+from review_draft import IMAGES, sketch
 from route_report_output import project_link
 
 
@@ -48,6 +49,16 @@ def follow(root, state, args):
     source = args.source.expanduser().resolve()
     project = (args.project_root or source.parent).expanduser().resolve()
     fmt = FORMATS.get(source.suffix.lower())
+    if state["status"] == "drafting":
+        require(source.is_file() and source.suffix.lower() in IMAGES | {".md"},
+                "首稿前请指定 Markdown 草稿、PDF 或图片样张")
+        require(source.is_relative_to(project) and project not in (project.parent, Path.home().resolve())
+                and not root.is_relative_to(project)
+                and not project.is_relative_to(root), "请使用独立工作目录，会话放在目录外")
+        check((state["server"] or {}).get("sketch"), "请用 stop 和 resume 更新本机服务")
+        state["tracking"] = dict(key=secrets.token_hex(12), source=str(source), project=str(project), sketch=True)
+        state.setdefault("live", {})["phase"] = "building"
+        return
     require(source.is_file() and fmt == state["versions"][-1]["format"], "请指定同格式的工作副本")
     require(not any(source.samefile(path) for v in state["versions"]
                     for path in (Path(v["source"]), root / v["dir"] / v["editable"]) if path.exists()),
@@ -64,6 +75,7 @@ def follow(root, state, args):
 
 
 def stop_following(state):
+    state.pop("step", None)
     state.pop("tracking", None)
     return state.pop("live", {}).get("dir")
 
@@ -71,7 +83,7 @@ def stop_following(state):
 def signature(config):
     source = Path(config["source"])
     paths = []
-    if source.suffix.lower() == ".docx":
+    if source.suffix.lower() == ".docx" or (config.get("sketch") and source.suffix.lower() != ".md"):
         paths.append(source)
     else:
         # Watch local includes, bibliography and artwork as well as the entry file.
@@ -84,7 +96,8 @@ def signature(config):
                 except OSError:
                     continue
             dirs[:] = keep
-            paths.extend(Path(parent) / name for name in names if not name.startswith((".", "~$")))
+            paths.extend(Path(parent) / name for name in names if not name.startswith((".", "~$"))
+                         and (not config.get("sketch") or Path(name).suffix.lower() in IMAGES | {".md"}))
     stamps = []
     for path in paths:
         try:
@@ -103,7 +116,7 @@ class Preview:
         self.worker = self.config = None
 
     def poll(self, state):
-        self.config = state.get("tracking") if state["status"] == "working" else None
+        self.config = state.get("tracking") if state["status"] in ("working", "drafting") else None
         if self.config and not (self.worker and self.worker.is_alive()):
             self.worker = Thread(target=self.watch)
             self.worker.start()
@@ -120,7 +133,7 @@ class Preview:
             time.sleep(.2)
 
     def current(self, state, config):
-        return (state["status"] == "working" and state.get("tracking") == config
+        return (state["status"] in ("working", "drafting") and state.get("tracking") == config
                 and (state["server"] or {}).get("instance") == self.instance)
 
     def render(self, config, stamp):
@@ -129,11 +142,22 @@ class Preview:
                 return
             live = state["live"]
             live["phase"] = "building"
-            previous = live if "dir" in live else state["versions"][-1]
+            previous = live if "dir" in live or config.get("sketch") else state["versions"][-1]
         discard = None
         try:
             source = Path(config["source"])
             require(source == source.resolve() and source.is_file(), "工作副本已移动")
+            if config.get("sketch"):
+                version = sketch(self.root, source, Path(config["project"]))
+                discard = version["dir"]
+                if signature(config) != stamp:
+                    return
+                with transaction(self.root) as state:
+                    if not self.current(state, config):
+                        return
+                    state["live"] = dict(phase="ready", id=state["seq"] + 1, **version)
+                discard = live.get("dir")
+                return
             def runner(cmd, **options):
                 return run_preview(lambda: self.config != config or signature(config) != stamp, cmd, **options)
 

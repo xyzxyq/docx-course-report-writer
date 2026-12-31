@@ -1,8 +1,3 @@
-const style = document.createElement('link')
-style.rel = 'stylesheet'
-style.href = '/setup.css'
-document.head.append(style)
-
 let setupStep = 0
 const briefKey = () => 'duedone.form.' + ticket
 const field = (name) => $('#brief').elements.namedItem(name)
@@ -10,8 +5,21 @@ const selected = (name) => field(name).value.trim()
 const hasCover = () => selected('template') !== 'none'
 const useTemplate = () => ['provided', 'existing'].includes(selected('template'))
 const personal = () => selected('identity') === 'fill'
+let sampleKey, layoutTimer, previewId, urls = []
+
+function clearPreview() {
+  for (const url of urls) URL.revokeObjectURL(url)
+  urls = []
+  previewId = null
+  $('#draftOutline').replaceChildren()
+  $('#draftOutline').hidden = true
+  $('#proofScroll').scrollTop = 0
+}
 
 export function closeSetup() {
+  clearPreview()
+  clearTimeout(layoutTimer)
+  $('#activity').before($('#agentHalo'))
   $('#setup').hidden = true
   $('.frame').hidden = $('.skip').hidden = false
   $('#brief').reset()
@@ -26,19 +34,46 @@ export function renderSetup(state, before) {
   const ui = $('#setup')
   $('.frame').hidden = $('.skip').hidden = true
   ui.hidden = false
-  $('#brief').hidden = $('.mockup').hidden = !editing
+  $('#brief').hidden = !editing
+  ui.classList.toggle('writing', !editing)
+  ui.classList.toggle('modifying', state.status === 'drafting')
+  $('#workStatus').hidden = state.status !== 'drafting'
   $('#drafting').hidden = editing
   $('.setupRail nav').hidden = !editing
+  if (editing !== (before?.status === 'setup') || !before) {
+    clearPreview()
+    ui.classList.remove('alternate')
+    sampleKey = null
+    $('#toggleSample').textContent = editing ? '看样张' : '提意见'
+  }
   if (!before) {
+    ui.append($('#agentHalo'))
+    $('#workStatus').insertAdjacentHTML('afterbegin', typingKeys)
+    splitter('#setupRail', '--setup-nav', '导航栏宽度', 200, () => Math.min(310, innerWidth * 0.22))
+    splitter('#mockup', '--setup-proof', '样张宽度', 300, () => Math.min(840, innerWidth * 0.78 - 380), true)
+    splitter('#drafting', '--setup-notes', '写作意见栏宽度', 270, () => Math.min(500, innerWidth * 0.34), true)
+    $('#bodyTab').onclick = () => showCover(false)
+    $('#coverTab').onclick = () => showCover(true)
+    $('#readSize').onclick = () => {
+      const button = $('#readSize')
+      const large = button.getAttribute('aria-pressed') !== 'true'
+      button.setAttribute('aria-pressed', String(large))
+      button.title = large ? '还原页面比例' : '放大文字，自动换行'
+      button.innerHTML = I(large ? 'Scan' : 'ZoomIn')
+    }
+    $('#toggleSample').onclick = () => turnPage(() => {
+      const alt = ui.classList.toggle('alternate')
+      $('#toggleSample').textContent = server.status === 'setup'
+        ? alt ? '返回设置' : '看样张'
+        : alt ? '返回文稿' : '提意见'
+    })
+    $('#guidance').oninput = guideButton
+    $('#guideForm').onsubmit = sendGuidance
     for (const selector of ['.seal', '.wordmark']) {
       const element = $('.frame ' + selector).cloneNode(true)
       element.querySelector('img')?.removeAttribute('id')
       $('#setupBrand').append(element)
     }
-    try {
-      const theme = localStorage.getItem('review.theme')
-      if (['dark', 'light'].includes(theme)) setAppearance(theme)
-    } catch {}
     const themeButton = $('#setupTheme')
     themeButton.innerHTML = $('#themeBtn').innerHTML
     themeButton.onclick = () => {
@@ -49,8 +84,8 @@ export function renderSetup(state, before) {
       } catch {}
     }
     for (const container of $$('[data-material]')) initPicker(container)
-    for (const button of $$('#setup [data-step]')) button.onclick = () => showStep(+button.dataset.step)
-    $('#stepBack').onclick = () => showStep(setupStep === 2 && !hasCover() ? 0 : setupStep - 1)
+    for (const button of $$('#setup [data-step]')) button.onclick = () => goStep(+button.dataset.step)
+    $('#stepBack').onclick = () => goStep(setupStep === 2 && !hasCover() ? 0 : setupStep - 1)
     $('#brief').oninput = (e) => {
       if (e.target.name === 'template') field('logo').value = useTemplate() ? 'preserve' : 'none'
       warning()
@@ -59,21 +94,11 @@ export function renderSetup(state, before) {
     $('#brief').onsubmit = (e) => {
       e.preventDefault()
       if (sending) return
-      if (setupStep < 2) showStep(hasCover() ? setupStep + 1 : 2)
+      if (setupStep < 2) goStep(hasCover() ? setupStep + 1 : 2)
       else submitBrief()
     }
   }
-  if (!editing) {
-    try {
-      sessionStorage.removeItem(briefKey())
-    } catch {}
-    const claimed = state.status === 'drafting'
-    $('#drafting h1').textContent = claimed ? 'Agent 正在准备首稿' : '已提交写作要求'
-    $('#drafting p').textContent = state.message || '等待 Agent 接收…'
-    if (before?.status !== state.status) $('#drafting h1').focus()
-    return
-  }
-  if (before?.status !== 'setup') {
+  if (!before || (editing && before.status !== 'setup')) {
     const form = state.form
     $('#brief').reset()
     for (const [key, val] of Object.entries(form)) {
@@ -95,7 +120,7 @@ export function renderSetup(state, before) {
     let step = 0
     try {
       const saved = JSON.parse(sessionStorage.getItem(briefKey()))
-      if (saved && !before) {
+      if (editing && saved && !before) {
         for (const [key, val] of Object.entries(saved.values)) if (field(key)) field(key).value = val
         step = saved.step
       }
@@ -104,15 +129,33 @@ export function renderSetup(state, before) {
     $('#setupMessage').textContent = state.message
     $('#artAdvice').textContent =
       state.recommendation || '场景和复杂结构适合 AI 示意图。流程图可以直接绘制，实验图表始终依据原始数据。'
-    showStep(step)
+    if (editing) showStep(step)
+  }
+  if (!editing) {
+    clearTimeout(layoutTimer)
+    try {
+      sessionStorage.removeItem(briefKey())
+    } catch {}
+    if (!before || before.status === 'setup') {
+      coverSample()
+      showCover(false)
+      templateSample(state.typesetting || {})
+    }
+    renderWriting(state, before)
+    return
   }
   showMaterials()
   updateBrief()
 }
 
+function goStep(step) {
+  if (step !== setupStep && !sending) turnPage(() => showStep(step), step > setupStep ? 'next' : 'back')
+}
+
 function showStep(step) {
   if (sending || step < 0 || step > 2) return
   setupStep = step
+  showCover(step === 1)
   warning()
   $$('#brief section').forEach((section, i) => (section.hidden = i !== step))
   for (const button of $$('#setup [data-step]')) {
@@ -140,31 +183,8 @@ function updateBrief() {
   $('.artOptions').hidden = !ai
   field('count').parentElement.hidden = selected('quantity') !== 'exact'
   field('vector_format').parentElement.hidden = selected('art') !== 'ai_vector'
-  const rows = [
-    ['学院系别', 'college'],
-    ['专业名称', 'major'],
-    ['学生姓名', 'student_name'],
-    ['学生学号', 'student_id'],
-    ['任课教师', 'teacher'],
-  ]
-  const title = esc(selected('title') || '报告题目')
-  $('.paperSample').innerHTML = cover
-    ? `
-    <span>${esc(selected('school'))}</span>
-    <strong>《${esc(selected('course') || '课程名称')}》</strong><b>课程报告</b>
-    <p>${title}</p><dl>${rows
-      .map(
-        ([key, name]) =>
-          '<div><dt>' +
-          key +
-          '</dt><dd>' +
-          esc(!personal() && name.startsWith('student_') ? '' : selected(name)) +
-          '</dd></div>',
-      )
-      .join('')}</dl>
-    <small>${esc(selected('date'))}</small>`
-    : '<strong>' + title + '</strong><div class="sampleBody"></div>'
-  $('#mockCaption').textContent = (cover ? '封面信息示意' : '正文示意') + ' · 最终排版以 PDF 为准'
+  coverSample()
+  refreshSample()
   const chosen = (name) => field(name).selectedOptions[0].textContent
   const fmt = { latex: 'LaTeX', docx: 'DOCX', typst: 'Typst' }[selected('format')]
   const style = selected('style') === 'custom' ? selected('customStyle') : selected('style')
@@ -179,6 +199,42 @@ function updateBrief() {
     }
     sessionStorage.setItem(briefKey(), JSON.stringify({ values, step: setupStep }))
   } catch {}
+}
+
+function showCover(cover) {
+  $('.paperSample').hidden = !cover
+  $('#writingPaper').hidden = cover
+  $('#layoutInfo').hidden = cover || $('#writingPaper').classList.contains('facsimile')
+  $('#coverTab').setAttribute('aria-pressed', String(cover))
+  $('#bodyTab').setAttribute('aria-pressed', String(!cover))
+  $('#proofScroll').scrollTop = 0
+}
+
+function coverSample() {
+  $('#coverTab').hidden = !hasCover()
+  if (!hasCover() && !$('.paperSample').hidden) showCover(false)
+  const rows = [
+    ['学院系别', 'college'],
+    ['专业名称', 'major'],
+    ['学生姓名', 'student_name'],
+    ['学生学号', 'student_id'],
+    ['任课教师', 'teacher'],
+  ]
+  const title = esc(selected('title') || '报告题目')
+  $('.paperSample').innerHTML = `
+    <span>${esc(selected('school'))}</span>
+    <strong>《${esc(selected('course') || '课程名称')}》</strong><b>课程报告</b>
+    <p>${title}</p><dl>${rows
+      .map(
+        ([key, name]) =>
+          '<div><dt>' +
+          key +
+          '</dt><dd>' +
+          esc(!personal() && name.startsWith('student_') ? '' : selected(name)) +
+          '</dd></div>',
+      )
+      .join('')}</dl>
+    <small>${esc(selected('date'))}</small>`
 }
 
 async function setupAction(action, payload, query = '') {
@@ -310,7 +366,7 @@ function submitBrief() {
   const include = (names) => {
     for (const n of names) if (selected(n)) form[n] = selected(n)
   }
-  include(['title', 'requirements', 'length'])
+  include(['title', 'requirements', 'layout', 'length'])
   if (form.style === 'custom') form.style = selected('customStyle')
   const need = (step, selector, message) => {
     showStep(step)
@@ -341,4 +397,204 @@ function submitBrief() {
     if (form.vector) include(['vector_format'])
   }
   setupAction('intake', { form })
+}
+
+function refreshSample() {
+  const values = { requirements: selected('requirements'), layout: selected('layout') }
+  const key = JSON.stringify([values, selected('title'), selected('template')])
+  if (sampleKey === key) return
+  sampleKey = key
+  clearTimeout(layoutTimer)
+  if (!values.requirements && !values.layout) return templateSample({})
+  layoutTimer = setTimeout(async () => {
+    try {
+      const rules = await request('layout', values)
+      if (server.status === 'setup' && key === sampleKey) templateSample(rules)
+    } catch {
+      if (server.status === 'setup' && key === sampleKey) {
+        sampleKey = null
+        $('#mockCaption').textContent = '样张未更新，请检查本机服务后重试。'
+      }
+    }
+  }, $('#writingPaper').firstChild ? 160 : 0)
+}
+
+function templateSample(rules) {
+  const paper = $('#writingPaper')
+  const faces = { 宋体: 'SimSun, "Songti SC", serif', 黑体: 'SimHei, "Heiti SC", sans-serif',
+    楷体: 'KaiTi, "Kaiti SC", serif', 仿宋: 'FangSong, STFangsong, serif', 微软雅黑: '"Microsoft YaHei", sans-serif' }
+  const sizes = { 9: '小五', 10.5: '五号', 12: '小四', 14: '四号', 15: '小三', 16: '三号', 18: '小二', 22: '二号' }
+  const descriptions = {}
+  const scaled = (pt) => 'calc(' + pt + ' * var(--point))'
+  for (const [name, pt] of Object.entries({ body: 10.5, h1: 16, h2: 14, h3: 12 })) {
+    const font = rules[name]?.font || (name === 'body' ? '宋体' : '黑体')
+    const size = rules[name]?.size || pt
+    descriptions[name] = font + ' ' + (sizes[size] || size + ' pt')
+    paper.style.setProperty('--' + name + '-font', '"Times New Roman", "' + font + '", ' + (faces[font] || 'serif'))
+    paper.style.setProperty('--' + name + '-size', scaled(size))
+  }
+  const { line = 1.25, indent = 2, margin = 2.54 } = rules
+  const leading = line + (line > 3 ? ' 磅' : ' 倍')
+  paper.style.setProperty('--leading', line > 3 ? scaled(line) : line)
+  paper.style.setProperty('--indent', indent + 'em')
+  paper.style.setProperty('--margin', (margin / 21) * 100 + '%')
+  paper.classList.remove('facsimile')
+  paper.innerHTML = '<h2 class="h1">' + esc(selected('title') || '第一章　研究背景') + '</h2>' +
+    '<h3 class="h2">1.1　研究问题</h3>' +
+    '<p>本节说明研究对象和需要回答的问题。正文的字体、字号和行距会随版式要求变化，可以在这里检查段落的疏密和首行缩进。</p>' +
+    '<h3 class="h2">1.2　版式示例</h3><h4 class="h3">1.2.1　标题与正文</h4>' +
+    '<p>下表列出样张采用的格式。未指定的项目沿用内置版式，正式文稿将按核对后的要求排版。</p>' +
+    tableHTML({ caption: '表 1.1　样张排版参数', header: ['项目', '格式'], rows: [
+      ['一级标题', descriptions.h1], ['二级标题', descriptions.h2], ['三级标题', descriptions.h3],
+      ['正文', descriptions.body], ['行距', leading], ['首行缩进', indent + ' 字符'], ['页边距', margin + ' cm'],
+    ] })
+  $('#bodyTab').textContent = '正文样张'
+  $('#previewKind').textContent = 'A4 · 版式示意'
+  $('#layoutInfo').textContent = '正文 ' + descriptions.body + '　' + leading + '行距　页边距 ' + margin + ' cm'
+  $('#mockCaption').textContent = useTemplate()
+    ? '当前为格式示意，附件由 Agent 核对后展示。'
+    : (Object.keys(rules).length ? '已按识别结果排版，未指定的项目沿用默认值。'
+      : selected('layout') ? '这些要求需由 Agent 核对，暂用内置版式示意。' : '当前使用内置版式，可直接用文字描述要求。')
+}
+
+function tableHTML(value) {
+  const row = (cells, tag) => '<tr>' + cells.map((s) => '<' + tag + '>' + esc(s) + '</' + tag + '>').join('') + '</tr>'
+  return '<div class="tableScroll"><table><caption>' + esc(value.caption) + '</caption><thead>' +
+    row(value.header, 'th') + '</thead><tbody>' + value.rows.map((cells) => row(cells, 'td')).join('') +
+    '</tbody></table></div>'
+}
+
+function blockHTML([kind, value]) {
+  if (kind === 'p') return '<p>' + esc(value) + '</p>'
+  if (kind === 'table') return tableHTML(value)
+  if (kind === 'code') return '<figure><figcaption>' + esc(value.caption) + '</figcaption><pre>' + esc(value.text) + '</pre></figure>'
+  if (kind === 'figure') {
+    const image = value.image
+      ? '<img data-image="' + value.image + '" alt="' + esc(value.caption) + '" width="' + value.size[0] +
+        '" height="' + value.size[1] + '" style="width:' + (value.width / 21) * 100 + 'cqw">'
+      : '<span>插图待补充</span>'
+    return '<figure>' + image + '<figcaption>' + esc(value.caption) + '</figcaption></figure>'
+  }
+  if (kind === 'pagebreak') return '<hr>'
+  if (kind === 'references') return '<p>参考文献待编排</p>'
+  const tag = { h1: 'h2', h2: 'h3', h3: 'h4' }[kind]
+  return '<' + tag + ' class="' + kind + '">' + esc(value) + '</' + tag + '>'
+}
+
+async function readSketch(id) {
+  const path = 'live/' + id + '/'
+  const current = () => server.status === 'drafting' && id === server.live?.id
+  try {
+    const { blocks, sample } = await request(path + 'pages')
+    if (!current()) return
+    const paper = $('#writingPaper')
+    const html = sample
+      ? Array.from({ length: sample }, (_, i) => '<img data-image="' + (i + 1) + '" alt="模板第 ' + (i + 1) + ' 页">').join('')
+      : blocks.map(blockHTML).join('')
+    const first = !previewId || paper.classList.contains('facsimile') !== Boolean(sample)
+    const scroll = $('#proofScroll').scrollTop
+    clearPreview()
+    previewId = id
+    paper.classList.toggle('facsimile', Boolean(sample))
+    paper.innerHTML = html
+    if (first && !sample && mobile() && $('#readSize').getAttribute('aria-pressed') === 'false') $('#readSize').click()
+    if (first) {
+      showCover(false)
+      revealChange(paper)
+    } else $('#proofScroll').scrollTop = scroll
+    $('#bodyTab').textContent = sample ? '模板样张' : '写作中'
+    $('#previewKind').textContent = sample ? '模板预览' : paper.textContent.replace(/\s/g, '').length + ' 字'
+    $('#layoutInfo').hidden = Boolean(sample) || paper.hidden
+    const outline = $('#draftOutline')
+    for (const heading of paper.querySelectorAll('h2, h3')) {
+      const b = document.createElement('button')
+      b.textContent = heading.textContent
+      b.className = heading.className
+      b.onclick = () => {
+        showCover(false)
+        heading.scrollIntoView({ block: 'start' })
+      }
+      outline.append(b)
+    }
+    outline.hidden = !outline.childElementCount
+    previewHint()
+    for (const img of paper.querySelectorAll('img')) {
+      const blob = await request(path + 'page-' + img.dataset.image + '.png')
+      if (!current()) return
+      img.src = URL.createObjectURL(blob)
+      urls.push(img.src)
+    }
+  } catch (e) {
+    if (current() && !e.expiredPreview) $('#mockCaption').textContent = '预览加载失败，请刷新页面。'
+  }
+}
+
+function previewHint() {
+  const phase = server.live?.phase
+  if (phase === 'error') $('#mockCaption').textContent = '本次更新失败，已保留上次画面。请检查草稿和图片后重新保存。'
+  else if (phase === 'building') $('#mockCaption').textContent = '正在更新预览…'
+  else if (previewId) $('#mockCaption').textContent = $('#writingPaper').classList.contains('facsimile')
+    ? '仅展示模板前 3 页。' : '正文随保存更新，字体和分页以导出的 PDF 为准。'
+}
+
+function guideButton() {
+  $('#guideForm button').disabled = !$('#guidance').value.trim() || sending || server.status !== 'drafting'
+}
+
+async function sendGuidance(e) {
+  e.preventDefault()
+  const input = $('#guidance')
+  const message = input.value.trim()
+  if (sending || server.status !== 'drafting' || !message) return
+  sending = true
+  guideButton()
+  $('#guideError').hidden = true
+  try {
+    const next = await request('guidance', { revision: server.revision, after: server.guidance.length, message })
+    if (input.value.trim() === message) input.value = ''
+    await applyUpdate(next)
+  } catch (err) {
+    $('#guideError').hidden = false
+    $('#guideError').textContent = err.code ? err.message : '未能提交，连接恢复后请重试。'
+  } finally {
+    sending = false
+    guideButton()
+  }
+}
+
+function revealChange(element) {
+  if (!reducedMotion.matches && !document.hidden)
+    element.animate([{ opacity: .3, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 250, easing: getComputedStyle(root).getPropertyValue('--ease') })
+}
+
+function renderWriting(state, before) {
+  $('#workStatus').title = state.message || ''
+  if (!before || state.step !== before.step) {
+    $('#workStep').textContent = state.step ? 'Step ' + state.step : ''
+    $('.stepTrack').hidden = !state.step
+    const [n, total] = (state.step || '0/1').split('/')
+    $('.stepTrack i').style.transform = 'scaleX(' + n / total + ')'
+    if (before && state.step) revealChange($('#workStep'))
+  }
+  if (state.message !== before?.message || state.status !== before?.status) {
+    $('#draftMessage').textContent = state.message || '写作要求已提交，等待 Agent 接收…'
+    if (before) revealChange($('#draftMessage'))
+  }
+  $('#guideForm').hidden = !state.guidance
+  if (state.status !== before?.status) $('#drafting h1').focus({ preventScroll: true })
+  const notes = state.guidance || []
+  if (state.acknowledged !== before?.acknowledged || notes.length !== before?.guidance?.length) {
+    const history = $('#guideHistory')
+    history.innerHTML = notes.map((note, i) => '<li><small>' +
+      (i < state.acknowledged ? I('CircleCheck') + '已处理' : I('Clock') + '待处理') +
+      '</small><p>' + esc(note) + '</p></li>').join('')
+    if (before?.guidance) notes.forEach((note, i) => {
+      if (i >= before.guidance.length) revealChange(history.children[i])
+      else if (i >= before.acknowledged && i < state.acknowledged) revealChange(history.children[i].firstChild)
+    })
+  }
+  guideButton()
+  previewHint()
+  if (state.live?.id && state.live.id !== before?.live?.id) readSketch(state.live.id)
 }

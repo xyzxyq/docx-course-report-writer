@@ -22,12 +22,13 @@ import webbrowser
 
 from office_export import OFFICES
 from report_pair import DeliveryError, FORMATS, deliver, office_details, prepare
+from report_layout import layout_rules
 from review_pages import changes, digest, manifest
 from review_live import Preview, follow, stop_following
 from review_setup import MAX_FILE, new_setup, setup_update
 from review_session import (
     Conflict, accepted, browser_update, check, database, for_browser, initialize, pack,
-    picture, read, require, running, state_after, string, transaction, wait, working,
+    pending_guidance, picture, read, require, running, state_after, string, transaction, wait, working,
 )
 
 ASSETS = Path(__file__).resolve().parents[1]
@@ -84,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(401, {"error": "审阅链接已失效，请从当前会话重新打开"})
         if post:
             action = url.path.removeprefix("/api/")
-            setup = action in ("intake", "upload", "link", "remove")
+            setup = action in ("intake", "upload", "link", "remove", "guidance", "layout")
             if not url.path.startswith("/api/") or not (setup or action in ("draft", "submit", "finish", "decision")):
                 return self.reply(404)
             upload = action == "upload"
@@ -102,6 +103,10 @@ class Handler(BaseHTTPRequestHandler):
                 body["revision"] = int(body["revision"])
             else:
                 body = json.loads(data)
+            if action == "layout":
+                require(isinstance(body, dict))
+                return self.reply(200, layout_rules(string(body.get("requirements", ""), 12000, True),
+                                                    string(body.get("layout", ""), 1200, True)))
             with transaction(root) as state:
                 check((state["server"] or {}).get("instance") == self.server.instance)
                 if setup:
@@ -121,6 +126,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/state":
             seq = int(parse_qs(url.query).get("after", ["-1"])[0])
             update = state_after(root, seq)
+            if update and seq == -1:
+                update["instance"] = self.server.instance  # Same public identifier as /health.
             return self.reply(200, for_browser(update)) if update else self.reply(204)
         state = read(root)
         hit = re.fullmatch(r"/api/(v|live)/(\d+)/(pages|diff|(?:page|thumb)-(\d+)\.png)", url.path)
@@ -128,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
             n, asset = int(hit[2]), hit[3]
             if hit[1] == "live":
                 version = state.get("live", {})
-                if state["status"] != "working" or n != version.get("id") or asset == "diff":
+                if state["status"] not in ("working", "drafting") or n != version.get("id") or asset == "diff":
                     return self.reply(404)
             elif 1 <= n <= state["version"]:
                 version = state["versions"][n-1]
@@ -178,7 +185,7 @@ def serve(root):
         with transaction(root) as state:
             check(not state["server"], "另一进程已启动本会话")
             state["server"] = {"port": http.server_port, "token": http.token, "instance": http.instance,
-                               "pid": os.getpid(), "live": True}
+                               "pid": os.getpid(), "live": True, "sketch": True}
         preview = Preview(root, http.instance)
         closing = None
         try:
@@ -311,18 +318,24 @@ def add_figure(root, args):
 def first_draft(root, args):
     initial = read(root)
     check(initial["status"] == "drafting", "请先用 wait 接收已提交的写作要求")
+    unread = "还有写作意见待处理，请用 status 核对，处理后用 progress --ack 确认。"
+    check(not pending_guidance(initial), unread)
     args.intake = root / f"intake-{initial['revision']}.json"
     check(args.intake.read_text(encoding="utf-8") == pack(initial["setup"]["record"]), "写作要求文件已变化。")
     version = prepare(root, args)
     try:
         with transaction(root) as state:
             check(state["status"] == "drafting" and state["revision"] == initial["revision"])
+            check(not pending_guidance(state) and state["setup"].get("guidance") == initial["setup"].get("guidance"), unread)
+            old_live = stop_following(state)
             state["versions"].append(version)
             state.update(status="reviewing", message="", version=1, revision=state["revision"]+1,
                          title=state["setup"]["form"].get("title") or args.source.stem)
     except Exception:
         shutil.rmtree(root / version["dir"], ignore_errors=True)
         raise
+    if old_live:
+        shutil.rmtree(root / old_live, ignore_errors=True)
     return {"event": "report.published", "version": 1, **files(root, version)}
 
 
@@ -423,6 +436,9 @@ def main():
             cmd.add_argument("--summary", required=True)
         if name in {"progress", "return"}:
             cmd.add_argument("--message", required=True)
+        if name == "progress":
+            cmd.add_argument("--step", metavar="N/T", help="当前计划步骤与总步数，例如 3/9")
+            cmd.add_argument("--ack", type=int, help="确认已处理至第 N 条首稿写作意见")
         if name == "figure":
             cmd.add_argument("--note", required=True)
             cmd.add_argument("--image", type=Path, required=True)
@@ -489,13 +505,30 @@ def main():
         emit(publish(root, args))
     elif action in {"return", "progress"}:
         old_live = None
+        feedback = {}
         with transaction(root) as state:
             state["message"] = string(args.message, 1000)
+            if action == "progress" and args.step is not None:
+                require(re.fullmatch(r"[1-9]\d{0,2}/[1-9]\d{0,2}", args.step, re.ASCII),
+                        "请用 --step 3/9 指定步骤，每项为 1 至 999 的整数")
+                current, total = map(int, args.step.split("/"))
+                require(current <= total, "当前步骤不能超过总步数")
+                state["step"] = args.step
             if state["status"] == "drafting" and args.batch is None:
-                require(not getattr(args, "source", None), "请在首稿发布后的改稿批次中指定工作副本")
                 if action == "return":
+                    old_live = stop_following(state)
                     state.update(status="setup", revision=state["revision"]+1)
+                else:
+                    if args.source:
+                        follow(root, state, args)
+                    if args.ack is not None:
+                        setup = state["setup"]
+                        require(setup.get("acknowledged", 0) <= args.ack <= len(setup.get("guidance", [])),
+                                "请核对已处理的意见序号")
+                        setup["acknowledged"] = args.ack
+                    feedback = pending_guidance(state)
             else:
+                require(getattr(args, "ack", None) is None, "--ack 仅用于首稿前的写作意见")
                 batch = working(state, args.batch)
                 if action == "progress" and args.source:
                     follow(root, state, args)
@@ -505,7 +538,7 @@ def main():
                     state.update(active=None, status="reviewing", revision=state["revision"]+1)
         if old_live:
             shutil.rmtree(root / old_live, ignore_errors=True)
-        emit({"event": "batch.returned" if action == "return" else "batch.progress"})
+        emit({"event": "batch.returned" if action == "return" else "batch.progress", **feedback})
     if action == "wait" or getattr(args, "wait", False) or getattr(args, "watch", False):
         event = wait(root, args.timeout, getattr(args, "recover", False), emit if args.watch else None)
         if event["event"] == "review.finished":

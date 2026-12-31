@@ -68,6 +68,8 @@ def _generate_docx(args: argparse.Namespace) -> None:
     ]
     if args.refs:
         cmd.extend(["--refs", str(args.refs)])
+    if args.intake:
+        cmd.extend(["--intake", str(args.intake)])
     if args.template:
         cmd.extend(["--template", str(args.template)])
     if args.sample_start is not None:

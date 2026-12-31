@@ -35,7 +35,7 @@ Download `DueDone-v*.zip` from the [latest release](https://github.com/xyzxyq/Du
 git clone https://github.com/xyzxyq/DueDone.git ~/.codex/skills/duedone
 ```
 
-**Upgrading?** Back up local edits first. If the `duedone` folder doesn’t exist, rename `~/.codex/skills/docx-course-report-writer` to `duedone`. Run `git pull --ff-only` inside it for a Git clone, or update a manual installation with the new files.
+**The agent checks GitHub on the first use in each conversation.** Git clones follow the official main branch. ZIP installs follow stable releases. If you're offline or have local edits, the agent keeps the installed copy. For older copies without the updater, back up your edits and upgrade manually once. See [updates and recovery](INSTALL.md#updates).
 
 Attach your materials in Codex and mention `$duedone`. Try either prompt.
 
@@ -60,16 +60,26 @@ DueDone prefills your choices for a new report and keeps unaffected settings whe
 
 ## From the first brief to the final PDF in one tab
 
+Click or press a key to skip the opening animation. Refreshing the session in the same browser skips it automatically. With reduced motion enabled, views switch immediately and the final confirmation stays legible.
+
 **Set up the report.** Drop in the assignment, a template or reference files, or point to files in the project. Choose the source format, writing style and illustration method. You can leave your name and student ID blank. Upload the university emblem or ask the agent to look it up on the university website.
 
-[![Local report settings with three steps for the brief, cover and illustrations, plus a live cover mockup](docs/previews/review-setup.png)](docs/previews/review-setup.png)
+**Describe the layout in words.** Common Chinese instructions such as “正文小四宋体，一级标题三号黑体，1.5 倍行距” produce a sample with heading and body styles. Switch to the cover to check the course and author fields. The agent checks any remaining requirements against the original brief.
+
+[![Report settings with a live sample of three heading levels and body typography](docs/previews/review-setup.png)](docs/previews/review-setup.png)
+
+**Read as the agent writes.** Before the first PDF, each saved draft updates the text, figures, tables and code. Use **提交意见** to flag a change of direction. The agent reads the feedback at the next progress check and must address it before publishing.
+
+A colored glow surrounds the preview while the agent works. The keyboard animation shows activity. When the plan has a known length, the counter shows the current step, such as `Step 3/9`. The glow fades when it’s your turn to review the draft or approve a figure. Drag either divider to resize a pane or double-click to reset. On small screens, use **看样张** to preview the template and **提意见** to give feedback.
+
+[![Draft chapters, booking timeline and feedback in the same workspace](docs/previews/review-drafting.png)](docs/previews/review-drafting.png)
 
 **The first draft opens as a PDF in the same tab.** In the table of contents, click a heading, dotted line or page number to jump to that section. Here the reader jumps to section 2.2, selects the conclusion and boxes the sixth table row to show which evidence to use.
 
 [![DueDone showing page thumbnails, a highlighted conclusion, a boxed table row and two comments](docs/previews/review-comments.png)](docs/previews/review-comments.png)
 
 1. **Mark the spot.** Select text, circle a figure or comment on a page or the whole report. To request a new page, hover between two pages, above the first or below the last.
-2. **Confirm your changes.** Click Submit changes, then the red confirmation button. Click elsewhere or press Esc to cancel. A glow around the viewer shows when the agent is editing. After each successful export, the preview updates in place. Keep reading or jump to the changed passage.
+2. **Confirm your changes.** Click Submit changes, then the red confirmation button. Click elsewhere or press Esc to cancel. After each successful export, the preview updates in place. Keep reading or jump to the changed passage.
 3. **Review as many rounds as you need.** Annotation tools return when the new PDF loads. Compare versions, look back at earlier drafts or send another round of comments.
 4. **Approve the final version.** Click **定稿** in the top right, check the version, tick the box and click **确认定稿**. Once the preview ends, the agent sends the approved PDF and its editable DOCX or LaTeX / Typst source ZIP in the chat. The ZIP includes the local figures, styles and bibliography used by the compiler. [See the confirmation dialog](docs/previews/review-finish.png).
 

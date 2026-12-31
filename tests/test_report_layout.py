@@ -92,6 +92,20 @@ class WordLayoutTest(unittest.TestCase):
         self.choices.update(style="实验纪实", ai=True, count=2)
         self.assertIn("vector", self.build(ok=False))
 
+    def test_text_template_reaches_editable_body(self):
+        self.choices.update(requirements="一级标题黑体小二，正文五号宋体。首行缩进一字符，行距固定值20磅。",
+                            layout="正文小四楷体，二级标题15pt，页边距25mm")
+        doc = self.build()
+        para = next(p for p in doc.paragraphs if p.text == "说明文字。")
+        self.assertEqual(para.runs[0].font.size.pt, 12)
+        self.assertEqual(para._p.xpath(".//w:rFonts/@w:eastAsia"), ["楷体"])
+        self.assertEqual(para.paragraph_format.first_line_indent.pt, 12)
+        self.assertEqual(para.paragraph_format.line_spacing.pt, 20)
+        self.assertAlmostEqual(doc.sections[-1].top_margin.cm, 2.5, places=2)
+        self.assertEqual(doc.styles["Heading 1"].font.size.pt, 18)
+        heading = next(p for p in doc.paragraphs if p.style.name == "Heading 2")
+        self.assertEqual(heading.runs[0].font.size.pt, 15)
+
     def test_editable_code_blocks_have_separate_numbering(self):
         self.draft.write_text("# 方法\n代码题：边界判定\n```python\ndef f(x):\n\t# 中文 [1]\n\n"
                               "    return x < 1\n```\n```sql\nSELECT 1;\n```\n# 复核\n```\nA\n```\n", encoding="utf-8")

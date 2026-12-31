@@ -24,7 +24,7 @@ Use [project evidence rules](source-quality.md#project-evidence). Only cited ext
 
 ## Browser review
 
-Start [local setup](live-review.md#setup) before writing a new report. Use the same session to publish the first PDF. Keep the current agent waiting between rounds. Act on a confirmed batch, use the original PDF boundaries for page insertions and honor the requested illustration method. Explicit completion selects the exact source and PDF for delivery.
+Start [local setup](live-review.md#setup) with a layout sample before writing a new report. [Show draft text and figures](live-review.md#drafting) from the first section, check for guidance as you write and address it before publishing the first PDF in the same session. Keep the current agent waiting between rounds. Act on a confirmed batch, use the original PDF boundaries for page insertions and honor the requested illustration method. Explicit completion selects the exact source and PDF for delivery.
 
 ## Completion
 
